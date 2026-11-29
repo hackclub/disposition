@@ -7,7 +7,7 @@ export default {
     component: Welcome,
 
     minWidth: 600,
-    minHeight: 310,
+    minHeight: 330,
 
     tool: false,
     resizeable: false
