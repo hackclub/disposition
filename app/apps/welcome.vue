@@ -53,6 +53,10 @@ async function login() {
 function openNextChanged() {
     write("openNext", openNext.value);
 }
+
+function nextFunFact() {
+    funFact.value = funFacts[Math.floor(Math.random() * funFacts.length)]
+}
 </script>
 
 <template>
@@ -79,6 +83,7 @@ function openNextChanged() {
                         <h3>Fun Fact!</h3>
                     </span>
                     <p>{{ funFact }}</p>
+                    <button class="next-fact-button" @click="nextFunFact">Next Fact</button>
                 </div>
 
                 <div class="buttons">
@@ -118,11 +123,11 @@ function openNextChanged() {
     flex-direction: column;
     gap: 10px;
     margin: 0;
+    width: 400px;
 
     p {
         margin: 0;
         padding-left: 10px;
-        padding-bottom: 10px;
     }
 
     span {
@@ -226,5 +231,13 @@ function openNextChanged() {
     flex-direction: row;
 
     gap: 3px;
+}
+
+.next-fact-button {
+    width: fit-content;
+    padding: 2px 10px;
+    margin-right: 2px;
+    margin-bottom: 2px;
+    align-self: end;
 }
 </style>
