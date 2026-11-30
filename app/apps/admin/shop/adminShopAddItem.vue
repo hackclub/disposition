@@ -4,6 +4,7 @@ import { useForm } from "vee-validate";
 import { toTypedSchema } from '@vee-validate/zod'
 import * as z from "zod";
 import Item from '~~/app/apps/shop/item.vue';
+import placeholder from '~/assets/icons/item-image-placeholder.svg';
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
@@ -59,16 +60,6 @@ const canSubmit = computed(() => {
 // genre dropdown bullshit
 const genres = ref<string[]>([]);
 if (admin) genres.value = await $fetch<string[]>("/api/shop/genres");
-
-// hi dear reviewers. i know, you might be seeing this very out of place svg and wondering: 
-// did ai write this? yes. it did. sorry. it looks nice. it's only like one file out of 2 bagillion. please forgive this cardinal sin.
-const placeholder =
-    "data:image/svg+xml;utf8," +
-    encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">` +
-        `<text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" ` +
-        `font-family="sans-serif" font-size="16" fill="#888">Drag and drop your image in here</text></svg>`
-    );
 
 function setImage(file: File | undefined) {
     if (!file || !file.type.startsWith("image/")) return;

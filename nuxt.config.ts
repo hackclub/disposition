@@ -25,6 +25,10 @@ export default defineNuxtConfig({
 			htmlAttrs: {
 				lang: 'en',
 			},
+			meta: [
+				{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+				{ name: 'theme-color', content: '#111318' },
+			],
 			link: [
 				{ rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
 			],
@@ -33,8 +37,8 @@ export default defineNuxtConfig({
 
 	runtimeConfig: {
 		hackclub: {
-			clientId: process.env.NUXT_HACKCLUB_CLIENT_ID || process.env.HCA_CLIENT_ID || '',
-			clientSecret: process.env.NUXT_HACKCLUB_CLIENT_SECRET || process.env.HCA_CLIENT_SECRET || '',
+			clientId: process.env.NUXT_HACKCLUB_CLIENT_ID ?? process.env.HCA_CLIENT_ID,
+			clientSecret: process.env.NUXT_HACKCLUB_CLIENT_SECRET ?? process.env.HCA_CLIENT_SECRET,
 		},
 
 		hackatime: {

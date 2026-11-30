@@ -8,6 +8,7 @@ import TaskbarItem from '~/components/taskbarItem.vue';
 import BenjiBuddy from "~/components/benjiBuddy.vue";
 import AugustBuddy from "~/components/augustBuddy.vue";
 import NotificationCard from "~/components/cards/notification.vue";
+import MobileShell from '~/components/mobile/mobileShell.vue';
 import { APPS } from "~/utils/apps";
 import type { PrivateUser } from "~/types/database";
 import { onMounted, nextTick, computed } from "vue";
@@ -17,6 +18,8 @@ const {
     open,
     isTypeOpen,
 } = useWindowManager();
+
+const { isMobile } = useMobileMode();
 
 const {
     notifications
@@ -88,32 +91,36 @@ const wallpaper = computed(() =>
 
 <template>
     <div :class="{ 'streamer-mode': streamerMode }">
-        <ClientOnly>
-            <div :style="{ backgroundImage: `url('${wallpaper}')` }" class="wallpaper"></div>
-        </ClientOnly>
+        <MobileShell v-if="isMobile" :wallpaper="wallpaper" />
 
-        <TransitionGroup name="window-spawn" tag="div" class="window-layer">
-            <Window v-for="w in displayedWindows"
-                :key="w.id" :instance="w">
-                <Component :is="APPS[w.appId]?.component" :instance="w" v-bind="w.props" />
-            </Window>
-        </TransitionGroup>
+        <template v-else>
+            <ClientOnly>
+                <div :style="{ backgroundImage: `url('${wallpaper}')` }" class="wallpaper"></div>
+            </ClientOnly>
 
-        <Taskbar v-if="!overlayWindow">
-            <template v-for="w in windows" :key="w.id">
-                <TaskbarItem v-if="!w.tool" :instance="w" />
-            </template>
-        </Taskbar>
+            <TransitionGroup name="window-spawn" tag="div" class="window-layer">
+                <Window v-for="w in displayedWindows"
+                    :key="w.id" :instance="w">
+                    <Component :is="APPS[w.appId]?.component" :instance="w" v-bind="w.props" />
+                </Window>
+            </TransitionGroup>
+
+            <Taskbar v-if="!overlayWindow">
+                <template v-for="w in windows" :key="w.id">
+                    <TaskbarItem v-if="!w.tool" :instance="w" />
+                </template>
+            </Taskbar>
+
+            <ClientOnly v-if="!overlayWindow">
+                <BenjiBuddy v-if="settings.read('showBuddies')" />
+                <AugustBuddy v-if="settings.read('showBuddies')" />
+            </ClientOnly>
+        </template>
 
         <ClientOnly>
             <NotificationShim>
                 <NotificationCard v-for="notification in notifications" :key="notification.id" :notification="notification"></NotificationCard>
             </NotificationShim>
-        </ClientOnly>
-
-        <ClientOnly v-if="!overlayWindow">
-            <BenjiBuddy v-if="settings.read('showBuddies')" />
-            <AugustBuddy v-if="settings.read('showBuddies')" />
         </ClientOnly>
     </div>
 </template>
