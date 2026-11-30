@@ -4,6 +4,8 @@ packages:
 allowBuilds:
   better-sqlite3: true
   esbuild: true
+  # optional dep of sass; its script only compiles from source, the prebuilt binaries come from its platform packages
+  '@parcel/watcher': false
 
 onlyBuiltDependencies:
   - better-sqlite3
