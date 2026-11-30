@@ -22,7 +22,9 @@ const { data: projects, status: projectsStatus } = useLazyFetch<ServerProject[]>
 const activeTab = ref<'projects' | 'feed'>('feed')
 
 const isOwner = computed(() => !!userId.value && session.user.value?.id === userId.value);
-const avatar = (await getUserInfo(user.value!.slackId)).imageUrl
+const avatar = user.value?.slackId
+    ? await getUserInfo(user.value.slackId).then((info) => info.imageUrl).catch(() => '')
+    : ''
 
 function openSlack() {
     if (user.value?.slackId) window.open(`https://hackclub.slack.com/team/${user.value.slackId}`, '_blank', 'noopener');

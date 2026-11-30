@@ -1,0 +1,160 @@
+@use "./mixins" as *;
+
+// Desktop apps are written for a mouse and a resizable window. These overrides
+// adapt their shared layout patterns to a phone without touching every app.
+.mobile-shell {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    .mobile-app,
+    .mobile-tool-body {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--color-white, #fff);
+        color: var(--color-black, #111);
+
+        // Most app roots are a single .content; countdown/auth/winver stack a
+        // header and a body, so the last child gets the remaining height.
+        > :last-child {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        > .header {
+            flex: 0 0 auto;
+        }
+
+        .content {
+            max-width: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .main {
+            padding: 12px;
+        }
+
+        .striped-bg {
+            height: auto;
+            min-height: 68px;
+            padding: 8px 12px;
+            flex-wrap: wrap;
+        }
+
+        .striped-bg .logo {
+            width: 52px;
+            height: 52px;
+        }
+
+        .horizontal,
+        .horizontal2 {
+            flex-direction: column;
+            align-items: stretch;
+
+            > * {
+                min-width: 0;
+                max-width: 100%;
+            }
+        }
+
+        // welcome's fun-fact card is a fixed 400px on desktop
+        .fun-fact {
+            width: 100%;
+        }
+
+        .items,
+        .browse-category .items {
+            flex-wrap: wrap;
+        }
+
+        .items > .item {
+            width: calc(50% - 6px);
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .tabs {
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .tabs button {
+            flex: 0 0 auto;
+        }
+
+        .sidebar {
+            flex: 0 0 auto;
+            max-height: 34dvh;
+        }
+
+        .main:has(> .sidebar) {
+            flex-direction: column;
+        }
+
+        .page {
+            padding: 12px;
+        }
+
+        input,
+        select,
+        textarea {
+            max-width: 100%;
+            font-size: 16px; // stops iOS Safari from zooming the whole page
+        }
+
+        img {
+            max-width: 100%;
+        }
+
+        table {
+            display: block;
+            overflow-x: auto;
+        }
+
+        pre {
+            overflow-x: auto;
+        }
+
+        .drag-and-drop {
+            min-height: 120px;
+        }
+
+        // The three wizards share a desktop side-by-side layout.
+        .wizard .body,
+        .onboarding .body {
+            flex-direction: column;
+        }
+
+        .wizard .side,
+        .wizard .side-small,
+        .onboarding .side,
+        .onboarding .side-small {
+            flex: 0 0 96px;
+        }
+
+        // Keep the desktop button look, just make it finger sized.
+        button {
+            min-height: 38px;
+            padding: 6px 12px;
+            border-radius: $mobile-radius;
+            font-size: 15px;
+        }
+
+        // The notification cards use tiny icon buttons in their title bar.
+        .bar button,
+        .close {
+            min-height: 0;
+            padding: 0;
+            border: none;
+            background-color: transparent;
+        }
+    }
+}

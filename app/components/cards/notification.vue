@@ -88,6 +88,7 @@ async function more() {
     padding: 5px;
 
     width: 400px;
+    max-width: calc(100vw - 20px);
     height: fit-content;
 
     .from {
@@ -138,6 +139,7 @@ async function more() {
     padding: 5px;
 
     width: 400px;
+    max-width: calc(100vw - 20px);
     height: fit-content;
 }
 

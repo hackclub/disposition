@@ -44,7 +44,7 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="content">
+    <div class="content run-app">
         <div class="header">
             <div class="striped-bg">
                 <img src="~/assets/logos/run.png" alt="Run Logo" class="logo" />
@@ -58,8 +58,9 @@ onMounted(async () => {
         </div>
 
         <div class="main">
-            <input type="text" :ref="'run-' + instance.id" placeholder="welcome" @keydown.enter="submit"
-                v-model="query" />
+            <input type="text" :ref="'run-' + instance.id" placeholder="welcome" aria-label="App ID"
+                autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"
+                @keydown.enter="submit" v-model="query" />
             <div class="buttons">
                 <button @click="submit">OK</button>
                 <button @click="manager.close(instance.id)">Cancel</button>
@@ -148,5 +149,27 @@ onMounted(async () => {
 .content {
     display: flex;
     flex-direction: column;
+}
+
+.mobile-shell .mobile-app .run-app .main {
+    flex: 1;
+    justify-content: center;
+    padding: 20px;
+}
+
+.mobile-shell .mobile-app .run-app .main input {
+    width: 100%;
+    min-height: 48px;
+}
+
+.mobile-shell .mobile-app .run-app .buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.mobile-shell .mobile-app .run-app .buttons button {
+    width: auto;
+    min-height: 44px;
 }
 </style>
