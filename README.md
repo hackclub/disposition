@@ -1,5 +1,5 @@
 # Disposition
-![logo](app/assets/logos/dispositionAlt.png)
+![logo](app/assets/misc/wordmark.png)
 
 Disposition is a YSWS platform for an upcoming event (called disposition xd)!!
 You ship projects and we ship physical media (cds, vinyls and cassetes).
