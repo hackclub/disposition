@@ -15,7 +15,9 @@ export const NotificationPatchBody = z.object({
 
 export const AnnouncementPostBody = z.object({
     title: z.string().min(1),
-    description: z.string().min(1)
+    description: z.string().min(1),
+    slackDm: z.stringbool().default(false), // also DM it to every user on slack
+    slackChannel: z.stringbool().default(false) // also post it in the announcement channel
 })
 
 export const AnnouncementPatchBody = z.object({

@@ -3,7 +3,6 @@ import * as z from "zod";
 import { devlogs, projects, ships, users } from "~~/db/schema";
 import { eq, and, isNull, isNotNull, desc, or, inArray, gt, lte } from "drizzle-orm";
 import { getDBUser, isAdmin } from "~~/server/utils/requireAdmin"
-import type { BlobObject } from "@nuxthub/core/blob";
 
 export default defineEventHandler(async event => {
     const { admin, session } = await isAdmin(event);
@@ -58,12 +57,12 @@ export default defineEventHandler(async event => {
         data: { missing }
     })
 
-    const attachments = parsed.data.attachments.filter(file => file.size > 0);
-    if (!attachments.length) throw createError({
+    if (!parsed.data.attachments.some(file => file.size > 0)) throw createError({
         statusCode: 400,
         message: "Ships need at least one attachment"
     })
-    attachments.forEach(validateImage);
+    // fail fast on a bad file, before the ship checks below hit the database
+    parsed.data.attachments.filter(file => file.size > 0).forEach(validateAttachment);
 
     const [lastShip] = await db.select().from(ships).where(and(eq(ships.project, parsed.data.project), isNull(ships.withdrawnAt), eq(ships.status, "idle"))).orderBy(desc(ships.timestamp));
     if(lastShip) throw createError({
@@ -82,22 +81,14 @@ export default defineEventHandler(async event => {
         message: "Must have atleast 1 hour logged before shipping"
     })
     
-    const uploaded: BlobObject[] = [];
-    try {
-        for (const file of attachments) {
-            uploaded.push(await blob.put(file.name, file, { addRandomSuffix: true, prefix: "ships" }));
-        }
-    } catch (err) {
-        await Promise.all(uploaded.map(b => blob.delete(b.pathname).catch(() => { })));
-        throw err;
-    }
+    const attachments = await uploadAttachments(parsed.data.attachments, "ships");
 
     const ship: typeof ships.$inferInsert = {
         project: parsed.data.project,
         user: session.user.id,
         description: parsed.data.description,
         reviewerNote: parsed.data.reviewerNote,
-        attachments: uploaded.map(b => b.pathname),
+        attachments,
 
         hackatimeProjects: project.hackatimeProjects,
         hackatimeSeconds: seconds,
@@ -149,7 +140,7 @@ export default defineEventHandler(async event => {
             return created;
         });
     } catch (err) {
-        await Promise.all(uploaded.map(b => blob.delete(b.pathname).catch(() => { })));
+        await deleteAttachments(attachments);
         throw err;
     }
 

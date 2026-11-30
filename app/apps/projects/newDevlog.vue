@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed } from 'vue'
 import type { FeedDevlog, ServerProject } from '~/types/database'
 import type { WindowInstance } from '~/types/window'
+import type { LocalAttachment } from '~/composables/useLocalAttachments'
 import DevlogCard from '~/components/cards/devlog.vue'
 import headerbg from '~/assets/misc/header.png'
 import projectImage from '~/assets/misc/project.jpg'
@@ -26,21 +27,19 @@ const hoursLogged = computed(() => {
 const devlogTitle = computed(() => `Devlog ${(project.value?.devlogs.length ?? 0) + 1}`)
 
 const text = ref('')
-const photoFile = ref<File | null>(null)
-const photoUrl = ref('')
+const { attachments, add: addAttachments, remove: removeAttachment } = useLocalAttachments()
 const previewing = ref(false)
 const submitting = ref(false)
-const fileInput = ref<HTMLInputElement | null>(null)
 
 const canSave = computed(() => !!project.value && !!text.value.trim() && !submitting.value)
 
 // shaped like a feed devlog so the preview is the exact card everyone else will see
-const previewDevlog = computed<Omit<FeedDevlog, 'type'>>(() => ({
+const previewDevlog = computed<Omit<FeedDevlog, 'type' | 'attachments'> & { attachments: LocalAttachment[] }>(() => ({
     id: 0,
     linkedShip: null,
     title: devlogTitle.value,
     description: text.value.trim() || '*Nothing written yet.*',
-    attachments: photoUrl.value ? [photoUrl.value] : [],
+    attachments: attachments.value,
     timestamp: new Date(),
     project: {
         id: props.id,
@@ -53,18 +52,6 @@ const previewDevlog = computed<Omit<FeedDevlog, 'type'>>(() => ({
     },
 }))
 
-function pickPhoto() {
-    fileInput.value?.click()
-}
-
-function onPhoto(e: Event) {
-    const file = (e.target as HTMLInputElement).files?.[0]
-    if (!file) return
-    if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
-    photoFile.value = file
-    photoUrl.value = URL.createObjectURL(file)
-}
-
 function togglePreview() {
     previewing.value = !previewing.value
     manager.resize(
@@ -73,10 +60,6 @@ function togglePreview() {
     )
 }
 
-onBeforeUnmount(() => {
-    if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
-})
-
 async function save() {
     if (!canSave.value) return
     submitting.value = true
@@ -84,7 +67,7 @@ async function save() {
     const body = new FormData()
     body.append('title', devlogTitle.value)
     body.append('description', text.value.trim())
-    if (photoFile.value) body.append('attachments', photoFile.value)
+    for (const { file } of attachments.value) body.append('attachments', file)
 
     try {
         const [created] = await $fetch<{ id: number }[]>(`/api/projects/${props.id}/devlogs`, { method: 'POST', body })
@@ -134,11 +117,13 @@ async function save() {
                     placeholder="Write what you added in this devlog... (markdown works)"
                 ></textarea>
 
-                <input ref="fileInput" type="file" accept="image/*" hidden @change="onPhoto">
-                <button type="button" class="photo-drop" @click="pickPhoto">
-                    <img v-if="photoUrl" class="drop-thumb" :src="photoUrl" alt="">
-                    <span>{{ photoFile ? photoFile.name : 'Add a photo to your devlog' }}</span>
-                </button>
+                <AttachmentPicker
+                    :attachments="attachments"
+                    :tile-size="56"
+                    empty-label="Add photos or videos to your devlog"
+                    @add="addAttachments"
+                    @remove="removeAttachment"
+                />
             </div>
 
             <DevlogCard
@@ -316,32 +301,6 @@ async function save() {
 .field:focus {
     border-color: var(--color-black);
     box-shadow: 0 0 0 0.2px var(--color-black);
-}
-
-.panel button.photo-drop {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    box-sizing: border-box;
-    width: 100%;
-    height: 42px;
-    padding: 0 8px;
-    font-family: inherit;
-    font-size: 14px;
-    background: var(--color-bg-dark);
-    background-image: none;
-    border: 1px solid var(--color-gray-dark);
-    border-radius: 0 !important;
-    box-shadow: none;
-    cursor: pointer;
-
-    .drop-thumb {
-        width: 30px;
-        height: 30px;
-        object-fit: cover;
-        border-radius: 0;
-    }
 }
 
 .actions {

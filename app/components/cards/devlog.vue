@@ -2,9 +2,11 @@
 import { ref, watch } from 'vue'
 import { Markdown } from '@comark/vue'
 import type { FeedDevlog } from '~/types/database'
+import type { LocalAttachment } from '~/composables/useLocalAttachments'
 
 const props = withDefaults(defineProps<{
-    devlog: Omit<FeedDevlog, 'type'>,
+    // attachments may also be picked-but-unsent files, for the new devlog preview
+    devlog: Omit<FeedDevlog, 'type' | 'attachments'> & { attachments: (string | LocalAttachment)[] },
 
     trimDescription?: number | false,
     showProject?: boolean, // hide the project name a tag

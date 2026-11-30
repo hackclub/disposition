@@ -153,7 +153,10 @@ select,
     background: linear-gradient(180deg, var(--color-bg-light) 0%, var(--color-bg-medium) 41%, var(--color-bg-dark) 56%);
     font-family: 'Fira Sans', sans-serif;
     font-size: 15px;
+}
 
+/* only the button reacts to hover/press: on the picker these would dim the whole list at once */
+select {
     &:hover {
         filter: brightness(0.8);
     }

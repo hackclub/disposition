@@ -6,8 +6,8 @@ export default {
     title: 'DispoVer',
     component: Winver,
 
-    minWidth: 650,
-    minHeight: 400,
+    minWidth: 500,
+    minHeight: 350,
 
     tool: true,
     resizeable: false

@@ -16,28 +16,28 @@
         </div>
 
         <div class="main">
-            <AuthState v-slot="{ loggedIn, user }">
-                <pre v-if="loggedIn && user">Hack Club Disposition
-Version 0.1 (Build 15: Service Pack 1)
-Copyright (c) 2026 Hack Club. Some rights reserved.
-The Disposition "operating system" and its user interface are protected by the MIT license.
+            <div>
+                <p>Disposition is a Hack Club YSWS event sponsored by <NuxtLink
+                        to="https://hackclub.enterprise.slack.com/team/U0BCQD74Y03" external>Archer</NuxtLink>
+                </p>
 
+                <p>Organized with 🖤 by <NuxtLink to="https://hackclub.enterprise.slack.com/team/U0A9S13HQF3" external>Andrew</NuxtLink>
+                    and <NuxtLink to="https://hackclub.enterprise.slack.com/team/U0AFWJX9CP2" external>Alex</NuxtLink>
+                </p>
 
+                <p>
+                    <NuxtLink to="https://github.com/hackclub/disposition" external>Website</NuxtLink> developed by
+                    <NuxtLink to="https://hackclub.enterprise.slack.com/team/U0A9S13HQF3" external>Andrew</NuxtLink>,
+                    <NuxtLink to="https://hackclub.enterprise.slack.com/team/U0A9M9LC5PV" external>Luca</NuxtLink> and
+                    <NuxtLink to="https://misleadingname.cc" external>MisleadingName</NuxtLink>
+                </p>
 
-This product is licensed under the MIT license to:
-    <span class="streamer-sensitive">{{ user.firstName }}</span>
-                </pre>
-                <pre v-else>Hack Club Disposition
-Version 0.1 (Build 15: Service Pack 1)
-Copyright (c) 2026 Hack Club. Some rights reserved.
-The Disposition "operating system" and its user interface are protected by the MIT license.
-
-
-
-This product is licensed under the MIT license to:
-    you!!
-                </pre>
-            </AuthState>
+                <div class="links">
+                    <NuxtLink to="https://hackclub.com/privacy-and-terms" external>Terms & Privacy Policy</NuxtLink>
+                    <NuxtLink to="https://forms.hackclub.com/bounty" external>Fulfillment Bounty</NuxtLink>
+                    <NuxtLink to="https://security.hackclub.com" external>Security Bounty</NuxtLink>
+                </div>
+            </div>
         </div>
     </div>
 </template>
@@ -119,7 +119,7 @@ This product is licensed under the MIT license to:
     flex: 1;
     background: linear-gradient(135deg, var(--color-bg-light), var(--color-panel-bg));
 
-    pre {
+    div {
         box-sizing: border-box;
         width: 100%;
         padding: 14px;
@@ -133,6 +133,16 @@ This product is licensed under the MIT license to:
         line-height: 1.55;
         user-select: none;
         white-space: pre-wrap;
+
+        .links {
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: row;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
     }
 }
 </style>

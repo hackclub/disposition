@@ -25,7 +25,7 @@ export async function sendSlackNotification(slackId: string, notification: Notif
             {
                 type: "context",
                 elements: [
-                    { type: "mrkdwn", text: "Yo... Benji here, you got a notification on Disposition!" },
+                    { type: "mrkdwn", text: `Yo... Benji here, ${notification.type === "announcement" ? "there's a new announcement" : "you got a notification"} on Disposition!` },
                 ],
             },
             {

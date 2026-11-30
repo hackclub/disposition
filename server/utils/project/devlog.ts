@@ -57,23 +57,3 @@ export async function isShipped(devlog: typeof devlogs.$inferSelect) {
     const [ship] = await db.select({ id: ships.id }).from(ships).where(and(eq(ships.id, devlog.linkedShip), isNull(ships.withdrawnAt)));
     return !!ship;
 }
-
-export async function uploadAttachments(files: File[], prefix: string) {
-    const valid = files.filter(file => file.size > 0);
-    valid.forEach(validateImage);
-
-    const uploaded: string[] = [];
-    try {
-        for (const file of valid) {
-            uploaded.push((await blob.put(file.name, file, { addRandomSuffix: true, prefix })).pathname);
-        }
-    } catch (err) {
-        await deleteAttachments(uploaded);
-        throw err;
-    }
-    return uploaded;
-}
-
-export async function deleteAttachments(pathnames: string[]) {
-    await Promise.all(pathnames.map(pathname => blob.del(pathname).catch(console.error)));
-}

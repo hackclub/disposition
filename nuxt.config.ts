@@ -52,7 +52,8 @@ export default defineNuxtConfig({
 
 		slack: {
 			token: process.env.SLACK_TOKEN,
-			appToken: process.env.SLACK_APP_TOKEN
+			appToken: process.env.SLACK_APP_TOKEN,
+			announcementChannel: process.env.SLACK_ANNOUNCEMENT_CHANNEL // channel id, e.g. C0123456789
 		},
 
 		ari: {

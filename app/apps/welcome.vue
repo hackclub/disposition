@@ -7,14 +7,14 @@ const funFacts = [
     "The fetuccini sequence or something like that",
     "Embrace physical, Slander digital",
     "You should make a project",
-    "Benji is inspired by games on Newgrounds",
+    "Benji is inspired by stuff on Newgrounds",
     "Fear Rigby...",
     "Try not to slop ;p",
     "for every burnt cd, an angel regains it's wings",
     "I love you!",
     "I hate YOU!",
     "Respect your elders!",
-    "Help!! my cat has been possesed by the cruel evil!",
+    "Help!! my cat has been possesed by the evil!",
     "Optical media GOOD!"
 ];
 
@@ -53,10 +53,6 @@ async function login() {
 function openNextChanged() {
     write("openNext", openNext.value);
 }
-
-function nextFunFact() {
-    funFact.value = funFacts[Math.floor(Math.random() * funFacts.length)]
-}
 </script>
 
 <template>
@@ -80,10 +76,9 @@ function nextFunFact() {
                 <div class="fun-fact">
                     <span>
                         <img src="~/assets/logos/docs.png" alt="Information Icon" width="40px" height="40px" />
-                        <h3>Fun Fact!</h3>
+                        <h3>Did you know...</h3>
                     </span>
                     <p>{{ funFact }}</p>
-                    <button class="next-fact-button" @click="nextFunFact">Next Fact</button>
                 </div>
 
                 <div class="buttons">
@@ -100,6 +95,7 @@ function nextFunFact() {
                         <button v-else-if="launch && loggedIn" @click="manager.open('manager')">DispoManager</button>
                         <button v-else-if="launch && !loggedIn" @click="manager.open('config')">Config</button>
                     </AuthState>
+                    <button @click="funFact = funFacts[Math.floor(Math.random() * funFacts.length)]">Next Fact</button>
                 </div>
             </div>
 
@@ -231,13 +227,5 @@ function nextFunFact() {
     flex-direction: row;
 
     gap: 3px;
-}
-
-.next-fact-button {
-    width: fit-content;
-    padding: 2px 10px;
-    margin-right: 2px;
-    margin-bottom: 2px;
-    align-self: end;
 }
 </style>

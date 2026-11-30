@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from 'vue'
+import { ref, computed } from 'vue'
 import type { ServerProject } from '~/types/database'
 import type { WindowInstance } from '~/types/window'
 import onb1 from '~/assets/misc/onboard1.png'
@@ -53,24 +53,7 @@ const aiDeclaration = ref('')
 const isUpdate = ref((project.value?.ships.length ?? 0) > 0)
 const updateDeclaration = ref('')
 
-type Attachment = { file: File, url: string }
-const attachments = ref<Attachment[]>([])
-const fileInput = ref<HTMLInputElement | null>(null)
-
-function addFiles(e: Event) {
-    const input = e.target as HTMLInputElement
-    for (const file of input.files ?? []) {
-        attachments.value.push({ file, url: URL.createObjectURL(file) })
-    }
-    input.value = '' // so picking the same file again still fires change
-}
-
-function removeAttachment(index: number) {
-    const [removed] = attachments.value.splice(index, 1)
-    if (removed) URL.revokeObjectURL(removed.url)
-}
-
-onBeforeUnmount(() => attachments.value.forEach(a => URL.revokeObjectURL(a.url)))
+const { attachments, add: addAttachments, remove: removeAttachment } = useLocalAttachments()
 
 const detailErrors = computed(() => ({
     description: description.value.trim() ? '' : 'Please write a ship description',
@@ -278,15 +261,8 @@ function back() {
                         </span>
 
                         <span>
-                            <label>Attachments (at least 1 screenshot)</label>
-                            <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden @change="addFiles">
-                            <div class="attachments">
-                                <div v-for="(a, i) in attachments" :key="a.url" class="attachment">
-                                    <img :src="a.url" alt="">
-                                    <button type="button" class="remove" title="Remove" @click="removeAttachment(i)">&times;</button>
-                                </div>
-                                <button type="button" class="add" @click="fileInput?.click()">+ Add</button>
-                            </div>
+                            <label>Attachments (at least 1 screenshot or video)</label>
+                            <AttachmentPicker :attachments="attachments" @add="addAttachments" @remove="removeAttachment" />
                             <small v-if="detailErrors.attachments" class="error">{{ detailErrors.attachments }}</small>
                         </span>
 
@@ -449,42 +425,6 @@ function back() {
 
 .error {
     color: #b00000;
-}
-
-.attachments {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-
-    .attachment {
-        position: relative;
-        width: 72px;
-        height: 72px;
-
-        img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            border: 1px solid var(--color-gray-dark);
-            box-sizing: border-box;
-        }
-
-        .remove {
-            position: absolute;
-            top: 2px;
-            right: 2px;
-            width: 18px;
-            min-width: 0;
-            height: 18px;
-            padding: 0;
-            line-height: 1;
-        }
-    }
-
-    .add {
-        width: 72px;
-        height: 72px;
-    }
 }
 
 .basic-details-textarea {
