@@ -140,16 +140,26 @@ const hasItems = computed(() =>
 		margin: 0;
 	}
 
+	/* each shelf scrolls on its own instead of stretching the whole shop sideways */
 	.items {
 		display: flex;
 		flex-direction: row;
 		gap: 5px;
+
+		width: 100%;
+		overflow-x: auto;
+		padding-bottom: 5px;
+
+		> * {
+			flex-shrink: 0;
+		}
 	}
 }
 
 .main {
 	padding: 10px;
 	overflow-y: auto;
+	overflow-x: hidden;
 
 	display: flex;
 	flex-direction: column;
