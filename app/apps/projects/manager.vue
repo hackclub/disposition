@@ -31,7 +31,7 @@ const currentTab = ref<"projects" | "browse">("projects")
 
 		<div class="main">
 			<div class="projects-page" v-if="currentTab === 'projects'">
-				<h1>Your Projects</h1>
+				<!--<h1>Your Projects</h1>-->
 
 				<div class="projects">
 					<template v-if="projects && projects.length > 0">
@@ -172,7 +172,6 @@ const currentTab = ref<"projects" | "browse">("projects")
 		cursor: pointer;
 
 		&.active {
-			background: var(--color-white);
 			border-color: var(--color-border-dark);
 			font-weight: 700;
 		}

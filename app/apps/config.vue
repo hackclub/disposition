@@ -74,8 +74,8 @@ function handleImageFile(file: File) {
             </div>
 
             <div class="tabs">
-                <button @click="currentTab = 'general'">General</button>
-                <button @click="currentTab = 'appearance'">Appearance</button>
+                <button :class="{ active: currentTab === 'general' }" @click="currentTab = 'general'">General</button>
+                <button :class="{ active: currentTab === 'appearance' }" @click="currentTab = 'appearance'">Appearance</button>
             </div>
             <div class="spacer"></div>
         </div>
@@ -164,20 +164,30 @@ function handleImageFile(file: File) {
 }
 
 .tabs {
-    display: flex;
-    flex-direction: row;
-    gap: 5px;
-    padding-left: 5px;
+	display: flex;
+	flex-direction: row;
+	gap: 5px;
+	padding-left: 5px;
 
-    button {
-        background-color: var(--color-bg-light);
-        border: none;
-        border-radius: 0;
-        border-top-left-radius: 4px;
-        border-top-right-radius: 4px;
+	button {
+		height: 26px;
+		padding: 0 12px;
+		font-size: 13px;
+		background-color: var(--color-bg-light);
+		border: 1px solid var(--color-border-light);
+		border-bottom: none;
+		border-radius: 0;
+		border-top-left-radius: 5px;
+		border-top-right-radius: 5px;
 
-        user-select: none;
-    }
+		user-select: none;
+		cursor: pointer;
+
+		&.active {
+			border-color: var(--color-border-dark);
+			font-weight: 700;
+		}
+	}
 }
 
 .logo {

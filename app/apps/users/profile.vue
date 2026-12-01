@@ -61,7 +61,7 @@ function hoursLogged(seconds: number) {
         </div>
 
         <div class="main projects" v-if="activeTab === 'projects'">
-            <h2 class="section-title">{{ user?.username ?? "User" }}'s Projects</h2>
+            <!--<h2 class="section-title">{{ user?.username ?? "User" }}'s Projects</h2>-->
 
             <p v-if="projectsStatus === 'pending'" class="empty">Loading projects...</p>
             <p v-else-if="projects.length === 0" class="empty">No projects yet!</p>
@@ -188,28 +188,24 @@ function hoursLogged(seconds: number) {
 	display: flex;
 	gap: 8px;
 	padding: 4px 10px 0;
-	background: var(--color-panel-bg);
-	border-top: 1px solid var(--color-border-dark);
-	border-bottom: 1px solid var(--color-border-light);
 
 	button {
-		width: 90px;
-		height: 22px;
-		font-size: 12px;
-		background: var(--color-bg-light);
-		cursor: pointer;
+		height: 26px;
+		padding: 0 12px;
+		font-size: 13px;
+		background-color: var(--color-bg-light);
 		border: 1px solid var(--color-border-light);
 		border-bottom: none;
-		border-radius: 5px 5px 0 0;
+		border-radius: 0;
+		border-top-left-radius: 5px;
+		border-top-right-radius: 5px;
+
 		user-select: none;
+		cursor: pointer;
 
 		&.active {
-			background: var(--color-white);
 			border-color: var(--color-border-dark);
 			font-weight: 700;
-			position: relative;
-			margin-bottom: -1px;
-			height: 23px;
 		}
 	}
 }

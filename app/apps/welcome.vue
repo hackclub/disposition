@@ -4,18 +4,24 @@ const { read, write, has } = useConfiguration("welcome");
 
 const funFacts = [
     "I love eating shawarma!",
-    "The fetuccini sequence or something like that",
-    "Embrace physical, Slander digital",
-    "You should make a project",
-    "Benji is inspired by stuff on Newgrounds",
+    "YOU!!! should make a project.",
+    "Benji is inspired by art from Newgrounds",
     "Fear Rigby...",
-    "Try not to slop ;p",
-    "for every burnt cd, an angel regains it's wings",
+    "For every burnt cd, an angel regains its wings",
     "I love you!",
     "I hate YOU!",
     "Respect your elders!",
     "Help!! my cat has been possesed by the evil!",
-    "Optical media GOOD!"
+    "Optical media GOOD!",
+    "CDs are read from the inside out, not the outside in",
+    "The first CD pressed in the US was Born in the U.S.A.",
+    "Cassette tapes have been around since 1963",
+    "A C90 tape is 90 minutes total, 45 per side. Choose wisely",
+    "Two golden records are drifting through space on the Voyager probes",
+    "In 2022, vinyl outsold CDs in the US for the first time since 1987",
+    "Store your records standing up, stacking them makes them warp",
+    "Never touch the shiny side.",
+    "Burning a CD literally uses a laser to heat it. Very metal",
 ];
 
 const funFact = ref(funFacts[Math.floor(Math.random() * funFacts.length)]);
