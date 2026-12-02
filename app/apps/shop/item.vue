@@ -81,6 +81,7 @@ async function callback(result: boolean) {
                     <b v-if="item.tags && item.tags.length > 0">Tags:</b>
                     <div class="tags">
                         <p v-if="item.staffPickAt">Staff pick</p>
+                        <p v-for="tag in item.tags">{{ tag }}</p>
                     </div>
                 </div>
             </div>

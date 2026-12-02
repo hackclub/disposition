@@ -2,8 +2,8 @@ import * as z from "zod";
 
 const RequestPostBody = z.object({
     album: z.string().min(1).max(255),
-    artist: z.string().min(1).max(255),
-    media: z.enum(["cd", "vinyl", "cassette"]),
+    artist: z.string().max(255).optional(),
+    media: z.enum(["cd", "vinyl", "cassette", "other"]),
     message: z.string()
 })
 

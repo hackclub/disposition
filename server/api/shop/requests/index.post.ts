@@ -8,12 +8,7 @@ export default defineEventHandler(async event => {
     const session = await getUserSession(event);
 
     const form = await readFormData(event);
-    const parsed = RequestPostBody.safeParse({
-        album: form.get("album"),
-        artist: form.get("artist"),
-        media: form.get("media"),
-        message: form.get("message")
-    });
+    const parsed = RequestPostBody.safeParse(Object.fromEntries(form));
 
     if (!parsed.success) {
         throw createError({
@@ -26,7 +21,7 @@ export default defineEventHandler(async event => {
 
     const request: typeof shopRequests.$inferInsert = {
         album: fields.album,
-        artist: fields.artist,
+        artist: fields!.artist! ?? fields.media != "other",
         media: fields.media,
         message: fields.message,
         user: session.user!.id
@@ -34,11 +29,19 @@ export default defineEventHandler(async event => {
 
     const [result] = await db.insert(shopRequests).values(request).returning({ id: shopRequests.id });
 
-    await sendNotification({
-        title: `Request #${result!.id}: Received`,
-        description: `📀 ${fields.album} by ${fields.artist}\nMedia: ${fields.media}`,
-        user: session.user!.id
-    });
+    if (fields.media == "other") {
+        await sendNotification({
+            title: `Request #${result!.id}: Received`,
+            description: `📜 ${fields.album}`,
+            user: session.user!.id
+        });
+    } else {
+        await sendNotification({
+            title: `Request #${result!.id}: Received`,
+            description: `📀 ${fields.album} by ${fields.artist}\nMedia: ${fields.media}`,
+            user: session.user!.id
+        });
+    }
 
     setResponseStatus(event, 201);
     return { id: result!.id };

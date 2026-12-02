@@ -25,6 +25,8 @@ export const ICONS: { [key: string]: string } = {
     notifications: notificationsIcon,
     admin_shop: shopIcon,
     admin_projects: managerIcon,
+    admin_notifications: notificationsIcon,
+    admin_stats: documentationIcon,
     evil: errorIcon,
     profile: profileIcon
 }

@@ -7,12 +7,12 @@ const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
 // as an admin this comes back with every column, deleted projects and withdrawn ships included
-const project = ref<ServerProject & { hackatimeProjects: string[], deletedAt: Date | null }>();
+const project = ref<ServerProject & { hackatimeProjects?: string[], deletedAt?: Date | null }>();
 if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
 </script>
 
 <template>
-    <div class="content" v-if="admin && project">
+    <div class="content" v-if="admin && project && project.hackatimeProjects && project.deletedAt">
         <div class="horizontal">
             <div class="vertical">
                 <img v-if="project.icon" class="image" :src="`/images/${project.icon}`" alt="Project icon" />

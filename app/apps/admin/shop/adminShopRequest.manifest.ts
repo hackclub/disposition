@@ -7,7 +7,7 @@ export default {
     component: AdminShopRequest,
 
     minWidth: 500,
-    minHeight: 200,
+    minHeight: 425,
 
     tool: true,
     resizeable: true,

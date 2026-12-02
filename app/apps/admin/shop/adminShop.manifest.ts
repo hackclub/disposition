@@ -3,7 +3,7 @@ import AdminShop from "./adminShop.vue"
 
 export default {
     appId: 'admin_shop',
-    title: 'DispoAdminShopThing',
+    title: 'Shop Dashboard',
     component: AdminShop,
 
     minWidth: 500,
@@ -11,5 +11,5 @@ export default {
 
     tool: false,
     resizeable: true,
-    hidden: true
+    hiddenUnlessAdmin: true
 } satisfies AppDef

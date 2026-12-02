@@ -3,7 +3,7 @@ import AdminStats from "./adminStats.vue"
 
 export default {
     appId: 'admin_stats',
-    title: 'DispoStats',
+    title: 'RSVP Stats',
     component: AdminStats,
 
     minWidth: 380,
@@ -11,5 +11,5 @@ export default {
 
     tool: false,
     resizeable: true,
-    hidden: true
+    hiddenUnlessAdmin: true
 } satisfies AppDef

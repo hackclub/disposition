@@ -42,7 +42,7 @@ async function save() {
                 <b>Item Name</b>
                 <p>{{ request.album }}</p>
             </template>
-            <template>
+            <template v-else>
                 <b>Album</b>
                 <p>{{ request.album }}</p>
             </template>

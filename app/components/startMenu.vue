@@ -6,6 +6,7 @@ const manager = useWindowManager();
 
 const info = loggedIn.value && user.value?.slackId ? await getUserInfo(user.value.slackId) : undefined;
 const launch = computed(() => pastLaunch());
+const admin = computed(() => isAdmin());
 
 function limit(source: string, max: number) {
 	return source.length > max ? source.slice(0, max).trimEnd() + '...' : source
@@ -27,7 +28,7 @@ function limit(source: string, max: number) {
 
                 <div class="apps">
                     <template v-for="app in APPS">
-                        <div v-if="!app.tool && !app.hidden && !(app.hiddenUntilLaunch && !launch) && !(app.hiddenAfterLaunch && launch) && !(app.hiddenUntilSignedIn && !loggedIn)" class="app" @click="manager.open(app.appId)">
+                        <div v-if="!app.tool && !app.hidden && !(app.hiddenUntilLaunch && !launch) && !(app.hiddenAfterLaunch && launch) && !(app.hiddenUntilSignedIn && !loggedIn) && !(app.hiddenUnlessAdmin && !admin)" class="app" @click="manager.open(app.appId)">
                             <img :src="ICONS[app.appId]" />
                             <p>{{ app.title }}</p>
                         </div>

@@ -3,7 +3,7 @@ import AdminProjects from "./adminProjects.vue"
 
 export default {
     appId: 'admin_projects',
-    title: 'DispoAdminProjectThing',
+    title: 'Projects Dashboard',
     component: AdminProjects,
 
     minWidth: 600,
@@ -11,5 +11,5 @@ export default {
 
     tool: false,
     resizeable: true,
-    hidden: true
+    hiddenUnlessAdmin: true
 } satisfies AppDef

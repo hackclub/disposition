@@ -1,0 +1,1 @@
+ALTER TABLE "shop_requests" ALTER COLUMN "artist" DROP NOT NULL;

@@ -11,5 +11,5 @@ export default {
 
     tool: true,
     resizeable: true,
-    hidden: true
+    hidden: true,
 } satisfies AppDef

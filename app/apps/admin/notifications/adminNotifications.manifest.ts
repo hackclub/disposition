@@ -3,13 +3,13 @@ import AdminNotifications from "./adminNotifications.vue"
 
 export default {
     appId: 'admin_notifications',
-    title: 'DispoAdminNotificationThing',
+    title: 'Notifications Dashboard',
     component: AdminNotifications,
 
     minWidth: 500,
     minHeight: 500,
 
     tool: false,
-    hidden: true,
+    hiddenUnlessAdmin: true,
     resizeable: true
 } satisfies AppDef

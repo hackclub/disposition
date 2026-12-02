@@ -42,6 +42,7 @@ export type AppDef = {
     hiddenUntilSignedIn?: Boolean,
     hiddenUntilLaunch?: Boolean,
     hiddenAfterLaunch?: Boolean,
+    hiddenUnlessAdmin?: Boolean,
 
     fullscreen?: boolean,
     wallpaper?: string,

@@ -275,7 +275,7 @@ export const shopRequests = pgTable("shop_requests", {
 	user: varchar({ length: 16 }).notNull().references(() => users.hcaId),
 	timestamp: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	album: varchar({ length: 255 }).notNull(),
-	artist: varchar({ length: 255 }).notNull(),
+	artist: varchar({ length: 255 }),
 
 	media: shopItemMedia().notNull(),
 	status: shopRequestStatus().default('idle').notNull(),

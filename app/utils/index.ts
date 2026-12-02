@@ -2,8 +2,9 @@ import type { Node, ElementNode } from 'comark';
 import { parseMarkdown } from 'comark';
 import { renderMarkdown } from 'comark/render';
 
-export async function isAdmin() {
-    const { loggedIn, user } = await useUserSession();
+// keep this sync: after an `await` the nuxt context is gone during ssr (NUXT_E1001)
+export function isAdmin(): boolean {
+    const { loggedIn, user } = useUserSession();
     return (loggedIn.value && useRuntimeConfig().public.adminIds.includes(user.value!.slackId))
 }
 
