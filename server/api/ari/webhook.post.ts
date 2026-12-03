@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { balanceEvents, ships } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
+import { removeShipRecord, upsertShipRecord } from "~~/server/utils/external/airtable";
 
 // ari webhook :)
 export default defineEventHandler(async event => {
@@ -109,6 +110,15 @@ export default defineEventHandler(async event => {
         });
     } catch (err) {
         console.error("[ari] failed to send review notification:", err);
+    }
+
+    // approved -> upsert into airtable, approval undone -> take it back out.
+    // the db is already updated, so a failed sync just logs
+    try {
+        if (approved) await upsertShipRecord(ship.id);
+        else if (ship.status === "accepted") await removeShipRecord(ship.id);
+    } catch (err) {
+        console.error(`[airtable] failed to sync ship #${ship.id}:`, err);
     }
 
     return { ok: true };
