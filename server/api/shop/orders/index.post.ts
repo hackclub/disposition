@@ -1,6 +1,6 @@
 import * as z from "zod";
-import { eq, sql } from "drizzle-orm";
-import { shopItems, shopOrders, balanceEvents } from "~~/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { shopItems, shopOrders, balanceEvents, addresses, users } from "~~/db/schema";
 import { OrderPostBody } from "~~/server/utils/shop/order";
 import { sendNotification } from "~~/server/utils/notification";
 
@@ -23,45 +23,57 @@ export default defineEventHandler(async event => {
         throw createError({ statusCode: 404, message: "Item not found" });
     }
 
-    const [{ balance } = { balance: 0 }] = await db.select({
-        balance: sql<number>`coalesce(sum(${balanceEvents.value}), 0)`,
-    })
-        .from(balanceEvents)
-        .where(eq(balanceEvents.user, session.user.id));
+    const [address] = await db.select({ id: addresses.id }).from(addresses)
+        .where(and(eq(addresses.id, parsed.data.address), eq(addresses.user, session.user.id)));
+    if (!address) {
+        throw createError({ statusCode: 404, message: "Address not found" });
+    }
 
-    if (balance < item.price) {
-        throw createError({
-            statusCode: 422,
-            message: "Insufficient balance"
+    const { result, balance } = await db.transaction(async tx => {
+        // locking the user row makes concurrent orders wait their turn, so they can't all spend the same balance
+        await tx.select({ hcaId: users.hcaId }).from(users)
+            .where(eq(users.hcaId, session.user.id))
+            .for("update");
+
+        const [{ balance } = { balance: 0 }] = await tx.select({
+            balance: sql<number>`coalesce(sum(${balanceEvents.value}), 0)`,
         })
-    }
+            .from(balanceEvents)
+            .where(eq(balanceEvents.user, session.user.id));
 
-    const order: typeof shopOrders.$inferInsert = {
-        user: session.user.id,
-        item: item.id,
-        message: parsed.data.message || null,
-        shippingAddress: parsed.data.address,
-    }
+        if (balance < item.price) {
+            throw createError({
+                statusCode: 422,
+                message: "Insufficient balance"
+            })
+        }
 
-    const [result] = await db.insert(shopOrders).values(order).returning({ id: shopOrders.id });
-    const balanceEvent: typeof balanceEvents.$inferInsert = {
-        user: session.user.id,
-        description: `Shop order ${result?.id} (automated)`,
-        value: -item.price,
-        author: "system",
-    }
+        const [result] = await tx.insert(shopOrders).values({
+            user: session.user.id,
+            item: item.id,
+            message: parsed.data.message || null,
+            shippingAddress: address.id,
+        }).returning({ id: shopOrders.id });
 
-    await db.insert(balanceEvents).values(balanceEvent);
+        await tx.insert(balanceEvents).values({
+            user: session.user.id,
+            description: `Shop order ${result!.id} (automated)`,
+            value: -item.price,
+            author: "system",
+        });
+
+        return { result: result!, balance };
+    });
 
     await sendNotification({
-        title: `ℹ️ Order #${result!.id}: Placed`,
+        title: `ℹ️ Order #${result.id}: Placed`,
         description: `📀 ${item.album} by ${item.artist}`,
         user: session.user.id
     });
 
     setResponseStatus(event, 201);
-    return { 
-        id: result!.id,
+    return {
+        id: result.id,
         balance: balance - item.price
     };
 })

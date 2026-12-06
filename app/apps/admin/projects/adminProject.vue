@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { WindowInstance } from '~/types/window';
-import type { ServerProject } from "~/types/database";
+import type { ServerProject, ProjectBadge } from "~/types/database";
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
 const admin = await isAdmin();
@@ -9,10 +9,37 @@ if (!admin) manager.close(props.instance.id);
 // as an admin this comes back with every column, deleted projects and withdrawn ships included
 const project = ref<ServerProject & { hackatimeProjects?: string[], deletedAt?: Date | null }>();
 if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
+
+const allBadges = Object.keys(PROJECT_BADGES) as ProjectBadge[];
+const selectedBadges = ref<ProjectBadge[]>([...(project.value?.badges ?? [])]);
+const savingBadges = ref(false);
+const badgesChanged = computed(() => {
+    const saved = project.value?.badges ?? [];
+    return selectedBadges.value.length !== saved.length || selectedBadges.value.some(badge => !saved.includes(badge));
+});
+
+async function saveBadges() {
+    if (!project.value) return;
+    const body = new FormData();
+    // a lone "" tells the server to clear every badge
+    if (selectedBadges.value.length) selectedBadges.value.forEach(badge => body.append("badges", badge));
+    else body.append("badges", "");
+
+    savingBadges.value = true;
+    try {
+        await $fetch(`/api/projects/${props.id}`, { method: "PATCH", body });
+        project.value.badges = sortBadges(selectedBadges.value);
+        manager.messageBox("Success!", `Badges for project ${props.id} have been updated!`, { info: true });
+    } catch (e: any) {
+        manager.messageBox("Error!", e.data?.message ?? "Update failed", { error: true });
+    } finally {
+        savingBadges.value = false;
+    }
+}
 </script>
 
 <template>
-    <div class="content" v-if="admin && project && project.hackatimeProjects && project.deletedAt">
+    <div class="content" v-if="admin && project">
         <div class="horizontal">
             <div class="vertical">
                 <img v-if="project.icon" class="image" :src="`/images/${project.icon}`" alt="Project icon" />
@@ -30,11 +57,24 @@ if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
                 <label v-if="project.deletedAt">Deleted:</label>
                 <p v-if="project.deletedAt">{{ formatTimestamp(project.deletedAt) }}</p>
 
-                <label>Platinum:</label>
-                <p>{{ project.platinum ? "yes" : "no" }}</p>
+                <label>Badges:</label>
+                <div class="badges">
+                    <label v-for="badge in allBadges" :key="badge" class="badge-option"
+                        :title="PROJECT_BADGES[badge].description">
+                        <input type="checkbox" :value="badge" v-model="selectedBadges" :disabled="savingBadges" />
+                        <img :src="PROJECT_BADGES[badge].icon" alt="" />
+                        {{ PROJECT_BADGES[badge].label }}
+                    </label>
+                    <button :disabled="!badgesChanged || savingBadges || !!project.deletedAt" @click="saveBadges">
+                        {{ savingBadges ? "Saving..." : "Save badges" }}
+                    </button>
+                </div>
 
-                <label>Hackatime:</label>
-                <p>{{ formatDuration(project.hackatimeSeconds) || "none / couldn't fetch" }} ({{ project.hackatimeProjects.join(", ") || "no projects linked" }})</p>
+                <template v-if="project.hackatimeProjects">
+                    <label>Hackatime:</label>
+                    <p>{{ formatDuration(project.hackatimeSeconds) || "none / couldn't fetch" }} ({{
+                        project.hackatimeProjects.join(", ") || "no projects linked" }})</p>
+                </template>
 
                 <button @click="manager.open('profile', { id: project.author.hcaId })">Open User Profile</button>
                 <button @click="manager.open('project', { id: project.id })">Open Project Page</button>
@@ -75,7 +115,8 @@ if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
                         <td>{{ ship.withdrawnAt ? formatTimestamp(ship.withdrawnAt) : "" }}</td>
                         <td>{{ formatTimestamp(ship.timestamp) }}</td>
                         <td>
-                            <button @click="manager.open('admin_ship', { projectId: project.id, id: ship.id })">View</button>
+                            <button
+                                @click="manager.open('admin_ship', { projectId: project.id, id: ship.id })">View</button>
                         </td>
                     </tr>
                 </tbody>
@@ -98,7 +139,8 @@ if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
                         <td>{{ devlog.linkedShip ?? "" }}</td>
                         <td>{{ formatTimestamp(devlog.timestamp) }}</td>
                         <td>
-                            <button @click="manager.open('devlog', { projectId: project.id, id: devlog.id })">View</button>
+                            <button
+                                @click="manager.open('devlog', { projectId: project.id, id: devlog.id })">View</button>
                         </td>
                     </tr>
                 </tbody>
@@ -137,6 +179,28 @@ if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
     width: 100%;
     min-width: 100%;
     max-width: 100%;
+}
+
+.badges {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    .badge-option {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: normal;
+        cursor: pointer;
+
+        img {
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+        }
+    }
 }
 
 .fields {

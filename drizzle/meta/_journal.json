@@ -15,6 +15,13 @@
       "when": 1796248422887,
       "tag": "0001_fix_shop_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796582344168,
+      "tag": "0002_add_hackatime_id_and_change_project_badges",
+      "breakpoints": true
     }
   ]
 }

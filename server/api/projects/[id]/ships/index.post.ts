@@ -8,9 +8,13 @@ export default defineEventHandler(async event => {
     const { admin, session } = await isAdmin(event);
     const user = await getDBUser(event);
 
-    if (!user.onboardedAt || !user.addresses) throw createError({
+    if (!user.onboardedAt || !user.addresses || !user.birthday) throw createError({
         statusCode: 403,
         message: "You must onboard and authorize Disposition to access sensitive data before shipping a project."
+    })
+
+    if(new Date(user.birthday).setFullYear(new Date(user.birthday).getFullYear() + 19) <= Date.now()) throw createError({
+        message: "Unauthorized to ship this project."
     })
 
     const form = await readFormData(event);

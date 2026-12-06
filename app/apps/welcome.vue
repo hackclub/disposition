@@ -98,8 +98,7 @@ function openNextChanged() {
 
                     <AuthState v-slot="{ loggedIn }">
                         <button v-if="!launch" @click="manager.open('countdown')">Countdown</button>
-                        <button v-else-if="launch && loggedIn" @click="manager.open('manager')">DispoManager</button>
-                        <button v-else-if="launch && !loggedIn" @click="manager.open('config')">Config</button>
+                        <button v-else-if="launch" @click="manager.open('manager')">DispoManager</button>
                     </AuthState>
                     <button @click="funFact = funFacts[Math.floor(Math.random() * funFacts.length)]">Next Fact</button>
                 </div>

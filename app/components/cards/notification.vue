@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Notification, NotificationInstance } from '~/types/notification';
-import { Markdown } from '@comark/vue';
+import { Markdown } from '~/utils';
 import { limitMarkdown } from '~/utils/index';
 
 const props = withDefaults(defineProps<{ notification: NotificationInstance | Notification, desktop?: boolean }>(), { desktop: true });

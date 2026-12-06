@@ -61,7 +61,7 @@ watch([shipStatus, shipWithdrawn], loadShips);
                                     <th>ID</th>
                                     <th>Title</th>
                                     <th>Author</th>
-                                    <th>Platinum</th>
+                                    <th>Badges</th>
                                     <th>Deleted</th>
                                     <th>Created</th>
                                 </tr>
@@ -71,7 +71,7 @@ watch([shipStatus, shipWithdrawn], loadShips);
                                     <td><a @click="manager.open('project', { id: project.id })">{{ project.id }}</a></td>
                                     <td>{{ project.title }}</td>
                                     <td><a @click="manager.open('profile', { id: project.author.hcaId })">@{{ project.author.username }}</a></td>
-                                    <td>{{ project.platinum ? "yes" : "" }}</td>
+                                    <td>{{ sortBadges(project.badges).map(badge => PROJECT_BADGES[badge].label).join(", ") }}</td>
                                     <td>{{ project.deletedAt ? formatTimestamp(project.deletedAt) : "" }}</td>
                                     <td>{{ formatTimestamp(project.timestamp) }}</td>
                                     <td>

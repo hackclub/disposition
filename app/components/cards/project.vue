@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import badge from '~/assets/icons/badge.png'
 import type { ServerProject } from '~/types/database'
 import projectIcon from '~/assets/misc/projectIcon.png'
 
@@ -9,6 +8,7 @@ const manager = useWindowManager();
 const session = useUserSession();
 
 const isAuthor = computed(() => session.user.value?.id === props.project.author.hcaId);
+const badges = computed(() => sortBadges(props.project.badges));
 
 function limit(source: string, max: number) {
 	return source.length > max ? source.slice(0, max).trimEnd() + '...' : source
@@ -17,13 +17,14 @@ function limit(source: string, max: number) {
 
 <template>
 	<div class="project">
-		<div class="project-thumb"
-			:style="project.icon ? { backgroundImage: `url(/images/${project.icon})` } : { backgroundImage: `url(${projectIcon})` }" />
+		<!-- an img, not a css background: unquoted url() breaks on filenames with spaces or brackets -->
+		<img class="project-thumb" :src="project.icon ? `/images/${project.icon}` : projectIcon" alt="" />
 		<div class="project-main">
 			<span>
 				<span>
-					<h2>{{ limit(project.title, project.platinum ? 18 : 20) }}</h2>
-					<img v-if="project.platinum" class="logged-icon" :src="badge" alt="" />
+					<h2>{{ limit(project.title, 20 - badges.length * 2) }}</h2>
+					<img v-for="badge in badges" :key="badge" class="logged-icon" :src="PROJECT_BADGES[badge].icon"
+						:alt="PROJECT_BADGES[badge].label" :title="`${PROJECT_BADGES[badge].label}: ${PROJECT_BADGES[badge].description}`" />
 				</span>
 
 				<b>{{ (project.hackatimeSeconds / 3600).toFixed(1) }}h logged</b>
@@ -58,11 +59,13 @@ function limit(source: string, max: number) {
 	grid-area: thumb;
 	width: 90px;
 	height: 90px;
+	box-sizing: border-box;
+	object-fit: cover;
 	background-color: var(--color-gray-medium);
-	background-size: cover;
-	background-position: center;
 	border: 1px solid var(--color-border-dark);
-	box-shadow: inset 0 0 0 1px var(--color-white);
+	/* inset box-shadow doesn't draw on an img, this gives the same inner white line */
+	outline: 1px solid var(--color-white);
+	outline-offset: -2px;
 }
 
 .project-main {

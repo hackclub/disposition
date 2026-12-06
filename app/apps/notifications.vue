@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import type { Notification } from '~/types/notification'
 import type { WindowInstance } from '~/types/window';
-import { Markdown } from '@comark/vue';
 import NotificationCard from '~/components/cards/notification.vue';
 
 const windowManager = useWindowManager();

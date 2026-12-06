@@ -1,8 +1,16 @@
 import type { Node, ElementNode } from 'comark';
 import { parseMarkdown } from 'comark';
 import { renderMarkdown } from 'comark/render';
+import security from 'comark/plugins/security';
+import { defineMarkdownComponent } from '@comark/vue';
 
-// keep this sync: after an `await` the nuxt context is gone during ssr (NUXT_E1001)
+export const Markdown = defineMarkdownComponent({
+    name: 'Markdown',
+    plugins: [security({
+        allowedTags: ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'input', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'br', 'img', 'a', 'span'],
+    })],
+});
+
 export function isAdmin(): boolean {
     const { loggedIn, user } = useUserSession();
     return (loggedIn.value && useRuntimeConfig().public.adminIds.includes(user.value!.slackId))

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Markdown } from '@comark/vue'
+import { Markdown } from '~/utils'
 import badge from '~/assets/icons/badge.png'
 import type { FeedShip, ShipStatus } from '~/types/database'
 

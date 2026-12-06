@@ -5,7 +5,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import type { WindowInstance } from '~/types/window';
 import type { Notification } from '~/types/notification';
 import * as z from "zod";
-import { Markdown } from '@comark/vue';
+import { Markdown } from '~/utils';
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()

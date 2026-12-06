@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { desc, eq, getTableColumns, and, gt, isNull } from "drizzle-orm";
-import { projects, ships, users, devlogs } from "~~/db/schema";
+import { projects, ships, users, devlogs, projectBadge } from "~~/db/schema";
 
 function getPublicProjectColumns() {
     const { deletedAt, hackatimeProjects, ...publicProjectColumns } = getTableColumns(projects);
@@ -75,7 +75,10 @@ export const ProjectPatchBody = z.object({
 })
 
 export const ProjectAdminPatchBody = z.object({
-    platinum: z.boolean().optional()
+    // repeated form key, one entry per badge. a lone "" means "remove every badge", same trick as hackatimeProjects
+    badges: z.array(z.union([z.enum(projectBadge.enumValues), z.literal("")]))
+        .transform(list => [...new Set(list.filter(badge => badge !== ""))])
+        .optional(),
 })
 
 // ships // 

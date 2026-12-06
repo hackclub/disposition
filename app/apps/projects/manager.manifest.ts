@@ -12,5 +12,5 @@ export default {
     tool: false,
     resizeable: false,
     hiddenUntilLaunch: true,
-    hiddenUntilSignedIn: true
+    hiddenUntilSignedIn: false
 } satisfies AppDef
