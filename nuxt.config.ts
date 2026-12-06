@@ -62,6 +62,11 @@ export default defineNuxtConfig({
 			programId: process.env.ARI_PROGRAM_ID
 		},
 
+		airtable: {
+			token: process.env.AIRTABLE_TOKEN, // personal access token
+			url: process.env.AIRTABLE_URL // table endpoint, e.g. https://api.airtable.com/v0/appXXXX/tblXXXX
+		},
+
 		public: {
 			baseUrl: process.env.BASE_URL,
 			adminIds: JSON.parse(process.env.ADMIN_IDS ?? '[]'),
