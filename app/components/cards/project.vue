@@ -17,8 +17,8 @@ function limit(source: string, max: number) {
 
 <template>
 	<div class="project">
-		<div class="project-thumb"
-			:style="project.icon ? { backgroundImage: `url(/images/${project.icon})` } : { backgroundImage: `url(${projectIcon})` }" />
+		<!-- an img, not a css background: unquoted url() breaks on filenames with spaces or brackets -->
+		<img class="project-thumb" :src="project.icon ? `/images/${project.icon}` : projectIcon" alt="" />
 		<div class="project-main">
 			<span>
 				<span>
@@ -59,11 +59,13 @@ function limit(source: string, max: number) {
 	grid-area: thumb;
 	width: 90px;
 	height: 90px;
+	box-sizing: border-box;
+	object-fit: cover;
 	background-color: var(--color-gray-medium);
-	background-size: cover;
-	background-position: center;
 	border: 1px solid var(--color-border-dark);
-	box-shadow: inset 0 0 0 1px var(--color-white);
+	/* inset box-shadow doesn't draw on an img, this gives the same inner white line */
+	outline: 1px solid var(--color-white);
+	outline-offset: -2px;
 }
 
 .project-main {

@@ -78,7 +78,7 @@ export async function upsertShipRecord(shipId: number) {
 
         "Optional - Override Hours Spent": ship.overrideSeconds === null ? null : Math.round(ship.overrideSeconds / 36) / 100,
         "Justification - Hackatime Project Name(s) + Date Range(s)": ship.hackatimeProjects.map(name => `${name} ${range}`).join(", "),
-        "Justification - Submitter Hackatime ID": author.slackId, // TODO: check
+        "Justification - Submitter Hackatime ID": author.hackatimeId,
         "Justification - Deflation Justification": ship.overrideReason,
         // update ships reuse the code url, which the unified db flags as a duplicate
         "Optional - Override Duplicate Justification": ship.update ? `Update to a previous Disposition ship: ${ship.updateDeclaration ?? ""}` : null,
