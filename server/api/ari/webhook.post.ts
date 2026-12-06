@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { balanceEvents, ships } from "~~/db/schema";
+import { balanceEvents, projects, ships } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { removeShipRecord, upsertShipRecord } from "~~/server/utils/external/airtable";
 
@@ -72,8 +72,8 @@ export default defineEventHandler(async event => {
     const note = payload.review?.note_to_maker || null;
     const approvedSeconds = approved ? payload.review?.approved_seconds ?? 0 : 0;
 
-    // 25 coins an hour
-    const coins = (seconds: number) => Math.round(seconds / 3600 * 5 * 5);
+    const [project] = await db.select({ badges: projects.badges }).from(projects).where(eq(projects.id, ship.project));
+    const platinum = !!project?.badges?.includes("platinum");
 
     await db.transaction(async tx => {
         await tx.update(ships).set({
@@ -83,19 +83,31 @@ export default defineEventHandler(async event => {
             overrideReason: approved ? payload.review?.justification?.deflation_reason ?? null : null,
         }).where(eq(ships.id, ship.id));
 
-        const paid = ship.status === "accepted" ? coins(ship.overrideSeconds ?? 0) : 0;
+        // refund the last payout as-is, the platinum badge may have changed since
+        const [lastPayout] = ship.status === "accepted" ? await tx.select({ value: balanceEvents.value })
+            .from(balanceEvents)
+            .where(and(
+                eq(balanceEvents.user, ship.user),
+                eq(balanceEvents.author, "system"),
+                eq(balanceEvents.description, `(automated) payout for ship #${ship.id}`),
+            ))
+            .orderBy(desc(balanceEvents.timestamp))
+            .limit(1) : [];
+        // ships paid before this description existed never had a multiplier
+        const paid = ship.status === "accepted" ? lastPayout?.value ?? Math.round((ship.overrideSeconds ?? 0) / 3600 * 25) : 0;
         if (paid) await tx.insert(balanceEvents).values({
             user: ship.user,
             value: -paid,
-            description: `Ship #${ship.id}: approval undone`,
+            description: `(automated) payout undone for ship #${ship.id}`,
             author: "system",
         });
 
-        const earned = coins(approvedSeconds);
+        // 25 coins an hour, 1.25x for platinum projects
+        const earned = Math.round(approvedSeconds / 3600 * 25 * (platinum ? 1.25 : 1));
         if (earned) await tx.insert(balanceEvents).values({
             user: ship.user,
             value: earned,
-            description: `Ship #${ship.id}: approved (${(approvedSeconds / 3600).toFixed(1)}h)`,
+            description: `(automated) payout for ship #${ship.id}`,
             author: "system",
         });
     });

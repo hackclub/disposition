@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Markdown } from '@comark/vue'
+import { Markdown } from '~/utils'
 import type { FeedDevlog } from '~/types/database'
 import type { LocalAttachment } from '~/composables/useLocalAttachments'
 

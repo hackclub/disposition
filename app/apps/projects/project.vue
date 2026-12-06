@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Markdown } from '@comark/vue'
+import { Markdown } from '~/utils'
 import projectImage from '~/assets/misc/projectIcon.png'
 import type { ServerProject } from '~/types/database'
 import type { WindowInstance } from '~/types/window'
