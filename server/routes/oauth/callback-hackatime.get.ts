@@ -50,9 +50,18 @@ async function callback(event: H3Event) {
         }
     );
 
-    // store oauth token on db
+    // get hackatime user id (needs the "profile" scope)
+    const me = await $fetch<{ id: number; }>(
+        "https://hackatime.hackclub.com/api/v1/authenticated/me",
+        {
+            headers: { Authorization: `Bearer ${tokens.access_token}` }
+        }
+    );
+
+    // store oauth token + hackatime id on db
     await db.update(users).set({
-        hackatimeToken: tokens.access_token
+        hackatimeToken: tokens.access_token,
+        hackatimeId: me.id
     }).where(eq(users.hcaId, session.user.id));
 
     // that's pretty much all we need

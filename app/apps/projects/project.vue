@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Markdown } from '@comark/vue'
 import projectImage from '~/assets/misc/projectIcon.png'
-import badge from '~/assets/icons/badge.png'
 import type { ServerProject } from '~/types/database'
 import type { WindowInstance } from '~/types/window'
 import Ship from '~/components/cards/ship.vue'
@@ -22,6 +21,7 @@ const timeline = computed(() => {
 });
 
 const isAuthor = computed(() => !!project.value && session.user.value?.id === project.value.author.hcaId);
+const badges = computed(() => sortBadges(project.value?.badges));
 
 function link(url: string) {
     window.open(url, '_blank', 'noopener');
@@ -36,7 +36,9 @@ function link(url: string) {
                 <div class="project-card">
                     <img class="avatar" :src="project.icon ? `/images/${project.icon}` : projectImage" alt="">
                     <div class="profile-info">
-                        <h2>{{ project.title }} <img v-if="project.platinum" class="badge" :src="badge" alt=""></h2>
+                        <h2>{{ project.title }} <img v-for="badge in badges" :key="badge" class="badge"
+                                :src="PROJECT_BADGES[badge].icon" :alt="PROJECT_BADGES[badge].label"
+                                :title="`${PROJECT_BADGES[badge].label}: ${PROJECT_BADGES[badge].description}`"></h2>
                         <p>By <a class="author-link" @click="manager.open('profile', { id: project.author.hcaId })">@{{
                             project.author.username }}</a></p>
                     </div>

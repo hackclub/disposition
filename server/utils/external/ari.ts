@@ -32,7 +32,7 @@ export async function sendShip(ship: typeof ships.$inferSelect) {
     if (!author) return;
 
     return call({
-        external_id: String(project.id), // ari rejects numbers here
+        external_id: String(project.id),
         title: project.title,
         description: project.description,
         maker: {
@@ -43,7 +43,7 @@ export async function sendShip(ship: typeof ships.$inferSelect) {
 
         repo_url: project.repository,
         demo_url: project.demo,
-        thumbnail_url: `${config.public.baseUrl}/images/${project.banner}`,
+        thumbnail_url: `${config.public.baseUrl}/images/${ship.attachments[0]}`,
         hackatime_projects: ship.hackatimeProjects,
         evidence: ["commits", "elapsed"],
         meta: {

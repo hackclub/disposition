@@ -7,6 +7,11 @@ export const verificationStatus = pgEnum("verification_status", [
 	"ineligible"
 ])
 
+export const projectBadge = pgEnum("project_badge", [
+	"platinum",
+	"harmonic"
+])
+
 export const users = pgTable("users", {
 	hcaId: varchar("hca_id", { length: 16 }).primaryKey(),
 	email: varchar({ length: 255 }).notNull(),
@@ -28,6 +33,7 @@ export const users = pgTable("users", {
 	legalFirstName: text("legal_first_name"),
 	legalLastName: text("legal_last_name"),
 	phoneNumber: text("phone_number"),
+	hackatimeId: integer("hackatime_id"),
 
 	// really sensitive info that should only stay on the server
 	hackatimeToken: text("hackatime_token"),
@@ -50,6 +56,7 @@ export const projects = pgTable("projects", {
 	author: varchar({ length: 16 }).notNull().references(() => users.hcaId),
 	title: text().notNull(),
 	description: text().notNull(),
+	badges: projectBadge().array().default([]),
 
 	hackatimeProjects: text("hackatime_projects").array().notNull().default([]),
 
@@ -60,8 +67,6 @@ export const projects = pgTable("projects", {
 
 	deletedAt: timestamp("deleted_at", { mode: 'date', withTimezone: true }),
 	timestamp: timestamp("created_at", { mode: 'date', withTimezone: true }).defaultNow().notNull(),
-
-	platinum: boolean().notNull().default(false), // super project? or not
 }, (table) => [
 	index("fk_projects_users1_idx").on(table.author)
 ]);

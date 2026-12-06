@@ -114,7 +114,7 @@ function deleteItem(id: number) {
                                 <tr>
                                     <th>ID</th>
                                     <th>Item ID</th>
-                                    <th>User ID</th>
+                                    <th>User</th>
                                     <th>Status</th>
                                     <th>Timestamp</th>
                                 </tr>
@@ -122,9 +122,8 @@ function deleteItem(id: number) {
                             <tbody>
                                 <tr v-for="order in orders" :key="order.id">
                                     <td>{{ order.id }}</td>
-                                    <td @click="manager.open('item', { id: order.item.id })">{{ order.item.id }}</td>
-                                    <td @click="manager.open('profile', { id: order.user.hcaId })">{{ order.user.hcaId }}
-                                    </td>
+                                    <td><a @click="manager.open('item', { id: order.item.id })">{{ order.item.id }}</a></td>
+                                    <td><a @click="manager.open('profile', { id: order.user.hcaId })">{{ order.user.hcaId }}</a></td>
                                     <td>{{ order.status }}</td>
                                     <td>{{ formatTimestamp(order.timestamp) }}</td>
                                     <td>
@@ -150,7 +149,7 @@ function deleteItem(id: number) {
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>User ID</th>
+                                    <th>User</th>
                                     <th>Album</th>
                                     <th>Artist</th>
                                     <th>Media</th>
@@ -161,7 +160,7 @@ function deleteItem(id: number) {
                             <tbody>
                                 <tr v-for="request in requests" :key="request.id">
                                     <td>{{ request.id }}</td>
-                                    <td>{{ request.user }}</td>
+                                    <td><a @click="manager.open('profile', { id: request.user })">{{ request.user }}</a></td>
                                     <td>{{ request.album }}</td>
                                     <td>{{ request.artist }}</td>
                                     <td>{{ request.media }}</td>

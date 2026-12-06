@@ -7,7 +7,9 @@ import Devlog from '~/components/cards/devlog.vue'
 const manager = useWindowManager();
 const { data: projects } = await useFetch<ServerProject[]>("/api/projects", { key: "projects" });
 const { data: feed } = await useFetch<ServerProjectFeed>("/api/projects/feed");
-const currentTab = ref<"projects" | "browse">("projects")
+const { loggedIn } = await useUserSession();
+const def = loggedIn.value ? "projects" : "browse"
+const currentTab = ref<"projects" | "browse">(def);
 </script>
 
 <template>
@@ -22,7 +24,7 @@ const currentTab = ref<"projects" | "browse">("projects")
 			</div>
 
 			<div class="tabs">
-				<button :class="{ active: currentTab === 'projects' }" @click="currentTab = 'projects'">My projects</button>
+				<button v-if="loggedIn" :class="{ active: currentTab === 'projects' }" @click="currentTab = 'projects'">My projects</button>
 				<button :class="{ active: currentTab === 'browse' }" @click="currentTab = 'browse'">Browse feed</button>
 			</div>
 			<div class="spacer"></div>
@@ -30,9 +32,7 @@ const currentTab = ref<"projects" | "browse">("projects")
 
 
 		<div class="main">
-			<div class="projects-page" v-if="currentTab === 'projects'">
-				<!--<h1>Your Projects</h1>-->
-
+			<div class="projects-page" v-if="currentTab === 'projects' && loggedIn">
 				<div class="projects">
 					<template v-if="projects && projects.length > 0">
 						<ProjectCard v-for="project in projects" :key="project.id" :project="project" />

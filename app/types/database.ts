@@ -133,6 +133,9 @@ export type Request = {
     message?: string
 }
 
+/* mirrors the project_badge enum in db/schema.ts */
+export type ProjectBadge = "platinum" | "harmonic"
+
 /* what GET /api/projects/:id returns. GET /api/projects and GET /api/user/:id/projects return a list of these.
    hackatimeSeconds is -1 if it couldn't be fetched */
 export type ServerProject = {
@@ -155,7 +158,7 @@ export type ServerProject = {
     demo: string | null,
 
     timestamp: Date,
-    platinum: boolean,
+    badges: ProjectBadge[] | null,
 
     // owner
     hackatimeProjects?: string[],
@@ -270,7 +273,7 @@ export type AdminProjectRow = {
     demo: string | null,
     deletedAt: Date | null,
     timestamp: Date,
-    platinum: boolean,
+    badges: ProjectBadge[] | null,
 }
 
 export type AdminShipRow = {

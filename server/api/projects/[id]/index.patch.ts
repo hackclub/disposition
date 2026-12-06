@@ -4,6 +4,7 @@ import * as z from "zod";
 import { projects } from "~~/db/schema";
 import { ProjectPatchBody, ProjectAdminPatchBody } from "~~/server/utils/project/project";
 import { isAdmin } from "~~/server/utils/requireAdmin"
+import { sendNotification } from "~~/server/utils/notification";
 
 export default defineEventHandler(async event => {
     const { admin, session } = await isAdmin(event);
@@ -21,13 +22,16 @@ export default defineEventHandler(async event => {
         message: "Unauthorized to edit this project"
     });
 
-    const schema = admin ? (isOwner ? ProjectPatchBody : ProjectAdminPatchBody) : ProjectPatchBody;
+    // admins editing their own project get both sets of fields
+    const schema = admin
+        ? (isOwner ? ProjectPatchBody.extend(ProjectAdminPatchBody.shape) : ProjectAdminPatchBody)
+        : ProjectPatchBody;
     const form = await readFormData(event);
-    // Object.fromEntries only keeps the last value of a repeated key, so collect the array field separately.
-    // only include it when it was sent, otherwise every PATCH would wipe the linked projects
+    
     const parsed = schema.safeParse({
         ...Object.fromEntries(form),
         ...(form.has("hackatimeProjects") && { hackatimeProjects: form.getAll("hackatimeProjects") }),
+        ...(form.has("badges") && { badges: form.getAll("badges") }),
     });
     if (!parsed.success) throw createError({
         statusCode: 400,
@@ -36,7 +40,7 @@ export default defineEventHandler(async event => {
     });
 
     // only the project's owner can change the banner/icon
-    const { banner, icon, ...data } = parsed.data as z.infer<typeof ProjectPatchBody>;
+    const { banner, icon, ...data } = parsed.data as z.infer<typeof ProjectPatchBody> & z.infer<typeof ProjectAdminPatchBody>;
     const bannerFile = isOwner && banner instanceof File && banner.size > 0 ? banner : undefined;
     const iconFile = isOwner && icon instanceof File && icon.size > 0 ? icon : undefined;
     const clearBanner = isOwner && banner === null && !!existing.banner;
@@ -81,4 +85,26 @@ export default defineEventHandler(async event => {
     // the old images are unreferenced now
     if ((newBanner || clearBanner) && existing.banner) await blob.delete(existing.banner).catch(() => { });
     if ((newIcon || clearIcon) && existing.icon) await blob.delete(existing.icon).catch(() => { });
+
+    // only badges that weren't there before, so re-saving or removing one doesn't spam the author
+    if (admin && data.badges) {
+        const added = data.badges.filter(badge => !existing.badges?.includes(badge));
+        const title = data.title ?? existing.title;
+        for (const badge of added) {
+            try {
+                if (badge === "platinum") await sendNotification({
+                    title: "🏆 Your project went platinum!",
+                    description: `Staff gave "${title}" the Platinum badge for being a super cool project. Nice work!`,
+                    user: existing.author
+                });
+                if (badge === "harmonic") await sendNotification({
+                    title: "🎵 Your project is harmonic!",
+                    description: `Staff gave "${title}" the Harmonic badge for being a music-related project. Keep it up!`,
+                    user: existing.author
+                });
+            } catch (err) {
+                console.error(`[project] failed to send ${badge} badge notification:`, err);
+            }
+        }
+    }
 });
