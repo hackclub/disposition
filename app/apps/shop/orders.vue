@@ -15,7 +15,7 @@ async function cancelOrder(id: number) {
         const response = await $fetch(`/api/shop/orders/${id}`, { method: "PATCH", body: data });
         if (!response) manager.messageBox("Error!", `Error cancelling order ${id}. Check browser console.`, { error: true });
         
-        await refreshNuxtData("orders");
+        await refreshNuxtData(["orders", "admin-shop-orders", `order-${id}`, `admin-shop-order-${id}`]);
     }, { question: true })
 }
 </script>

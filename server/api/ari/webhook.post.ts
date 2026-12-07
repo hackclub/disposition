@@ -40,6 +40,7 @@ export default defineEventHandler(async event => {
 
     const payload: {
         event: string,
+        id: string,
         external_id: string,
         review?: {
             approved_seconds?: number,
@@ -47,6 +48,8 @@ export default defineEventHandler(async event => {
             justification?: { deflation_reason?: string },
         },
     } = JSON.parse(raw.toString("utf8"));
+    // "send test event" button in ari
+    if (payload.id === "TEST-0000") return { ok: true };
 
     const result = ({
         "review.approved": { status: "accepted", title: "Accepted" },
@@ -58,8 +61,14 @@ export default defineEventHandler(async event => {
     if (!result) return { ok: true };
     const { status, title } = result;
 
+    const projectId = Number(payload.external_id);
+    if (!Number.isSafeInteger(projectId) || projectId <= 0) throw createError({
+        statusCode: 422,
+        message: `external_id ${JSON.stringify(payload.external_id)} isn't a project id`
+    });
+
     const [ship] = await db.select().from(ships)
-        .where(and(eq(ships.project, Number(payload.external_id)), isNull(ships.withdrawnAt)))
+        .where(and(eq(ships.project, projectId), isNull(ships.withdrawnAt)))
         .orderBy(desc(ships.timestamp))
         .limit(1);
     if (!ship) throw createError({

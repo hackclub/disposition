@@ -17,7 +17,7 @@ if (session.loggedIn.value) {
     balance.value = balanceData.value;
     user.value = userData.value;
 }
-const { data: item } = await useFetch<ServerItem>(`/api/shop/items/${props.id}`);
+const { data: item } = await useFetch<ServerItem>(`/api/shop/items/${props.id}`, { key: `item-${props.id}` });
 
 
 const address = ref<string>();
@@ -43,9 +43,7 @@ async function callback(result: boolean) {
     }
 
     await manager.messageBox("Success!", `Order ID ${response.id} placed successfully!`, { info: true });
-    await refreshNuxtData("balance");
-    await refreshNuxtData("notifications");
-    await refreshNuxtData("orders");
+    await refreshNuxtData(["balance", "notifications", "orders", "admin-shop-orders"]);
 }
 </script>
 
@@ -89,7 +87,7 @@ async function callback(result: boolean) {
             <div class="horizontal2">
                 <div class="vertical">
                     <h2 v-if="item.media == 'other'">{{ item.album }}</h2>
-                    <h2 v-else>{{ item.album }} - {{ item.artist }} ({{ item.media }})</h2>
+                    <h2 v-else>{{ item.album }} - <a @click="manager.open('artist', { artist: item.artist })">{{ item.artist }}</a> ({{ item.media }})</h2>
 
                     <p>{{ item.description }}</p>
 
@@ -229,6 +227,14 @@ p {
         h2 {
             margin: 0;
             line-height: 1.15;
+
+            a {
+                cursor: pointer;
+
+                &:hover {
+                    text-decoration: underline;
+                }
+            }
         }
 
         p {

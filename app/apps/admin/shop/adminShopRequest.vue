@@ -7,8 +7,7 @@ const props = defineProps<{ instance: WindowInstance, id: number }>()
 const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
-const request = ref<Request>();
-if (admin) request.value = await $fetch<Request>(`/api/shop/requests/${props.id}`);
+const { data: request } = await useFetch<Request>(`/api/shop/requests/${props.id}`, { key: `admin-shop-request-${props.id}`, immediate: admin });
 
 // form bullshit
 const form = reactive({
@@ -26,6 +25,7 @@ async function save() {
         body: data
     })
 
+    await refreshNuxtData(["admin-shop-requests", `admin-shop-request-${props.id}`, "requests"]);
     if (response.id) manager.close(props.instance.id);
 }
 </script>

@@ -38,7 +38,8 @@ export type Item = {
     urls?: string[],
     added: Date,
     price: number,
-    staffPickAt: Date
+    staffPickAt: Date,
+    region: string[]
 }
 
 /* basically this is just the item that you get from shop/item/[id].get.ts. it includes extra data from last.fm & musicbrainz */

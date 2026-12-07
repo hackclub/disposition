@@ -72,7 +72,7 @@ const submit = projectForm.handleSubmit(async values => {
         const [created] = await $fetch<{ id: number }[]>("/api/projects", { method: "POST", body });
         if (!created) throw new Error("No project returned");
 
-        await refreshNuxtData("projects");
+        await refreshNuxtData(["projects", "project-feed", "admin-projects"]);
         createdId.value = created.id;
         page.value = 4;
     } catch (error: any) {

@@ -32,7 +32,6 @@ export default defineEventHandler(async event => {
         const tracks = asArray<any>(album.tracks?.track);
         const lfmSeconds = tracks.reduce((sum, t) => sum + (Number(t.duration) || 0), 0);
         const mbInfo = await getReleaseInfo(item.album, item.artist!, album.mbid).catch(() => null);
-        console.log(album.tags)
 
         return {
             ...item,

@@ -21,6 +21,7 @@ const savedRegion = read("region");
 const selectedRegion = ref<string | undefined>(REGIONS.find(r => r.label === savedRegion)?.code);
 
 const { data } = await useFetch<Record<string, Record<string, Item[]>>>("/api/shop/items/shelves", {
+	key: "shop-shelves",
 	query: { region: selectedRegion },
 });
 

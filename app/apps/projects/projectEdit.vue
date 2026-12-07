@@ -188,7 +188,7 @@ async function save() {
     submitting.value = true
     try {
         await $fetch(`/api/projects/${props.id}`, { method: 'PATCH', body })
-        await refreshNuxtData([`project-${props.id}`, 'projects'])
+        await refreshNuxtData([`project-${props.id}`, 'projects', 'project-feed', `admin-project-${props.id}`, 'admin-projects'])
         manager.close(props.instance.id)
     } catch (error: any) {
         console.error(error)

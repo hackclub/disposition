@@ -7,8 +7,7 @@ const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
 // as an admin this comes back with every column, deleted projects and withdrawn ships included
-const project = ref<ServerProject & { hackatimeProjects?: string[], deletedAt?: Date | null }>();
-if (admin) project.value = await $fetch(`/api/projects/${props.id}`);
+const { data: project } = await useFetch<ServerProject & { hackatimeProjects?: string[], deletedAt?: Date | null }>(`/api/projects/${props.id}`, { key: `admin-project-${props.id}`, immediate: admin });
 
 const allBadges = Object.keys(PROJECT_BADGES) as ProjectBadge[];
 const selectedBadges = ref<ProjectBadge[]>([...(project.value?.badges ?? [])]);
@@ -28,7 +27,7 @@ async function saveBadges() {
     savingBadges.value = true;
     try {
         await $fetch(`/api/projects/${props.id}`, { method: "PATCH", body });
-        project.value.badges = sortBadges(selectedBadges.value);
+        await refreshNuxtData([`admin-project-${props.id}`, "admin-projects", `project-${props.id}`, "projects", "project-feed"]);
         manager.messageBox("Success!", `Badges for project ${props.id} have been updated!`, { info: true });
     } catch (e: any) {
         manager.messageBox("Error!", e.data?.message ?? "Update failed", { error: true });

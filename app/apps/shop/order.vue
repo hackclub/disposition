@@ -4,7 +4,7 @@ import type { ServerOrder } from "~/types/database";
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
 
-const { data: order } = await useFetch<ServerOrder>(`/api/shop/orders/${props.id}`);
+const { data: order } = await useFetch<ServerOrder>(`/api/shop/orders/${props.id}`, { key: `order-${props.id}` });
 
 // form bullshit
 const form = reactive({
@@ -21,6 +21,7 @@ async function save() {
         body: data
     })
 
+    await refreshNuxtData([`order-${props.id}`, "orders", `admin-shop-order-${props.id}`, "admin-shop-orders"]);
     if (response.id) manager.close(props.instance.id);
 }
 </script>

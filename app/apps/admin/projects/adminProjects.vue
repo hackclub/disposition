@@ -8,28 +8,19 @@ const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 let currentTab = ref<string>("projects");
 
-const projects = ref<AdminProjectRow[]>([]);
-const ships = ref<AdminShipRow[]>([]);
-const devlogs = ref<AdminDevlogRow[]>([]);
-
 const shipStatus = ref("");
 const shipWithdrawn = ref("");
 
-async function loadShips() {
-    ships.value = await $fetch<AdminShipRow[]>("/api/ships", {
-        query: { status: shipStatus.value || undefined, withdrawn: shipWithdrawn.value || undefined }
-    });
-}
-
-if (admin) {
-    await Promise.all([
-        $fetch<AdminProjectRow[]>("/api/projects", { query: { user: "all" } }).then(r => projects.value = r),
-        $fetch<AdminDevlogRow[]>("/api/devlogs").then(r => devlogs.value = r),
-        loadShips(),
-    ]);
-}
-
-watch([shipStatus, shipWithdrawn], loadShips);
+const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.all([
+    useFetch<AdminProjectRow[]>("/api/projects", { key: "admin-projects", query: { user: "all" }, default: () => [], immediate: admin }),
+    useFetch<AdminShipRow[]>("/api/ships", {
+        key: "admin-ships",
+        query: computed(() => ({ status: shipStatus.value || undefined, withdrawn: shipWithdrawn.value || undefined })),
+        default: () => [],
+        immediate: admin
+    }),
+    useFetch<AdminDevlogRow[]>("/api/devlogs", { key: "admin-devlogs", default: () => [], immediate: admin }),
+]);
 </script>
 
 <template>

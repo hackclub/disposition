@@ -73,7 +73,7 @@ async function save() {
         const [created] = await $fetch<{ id: number }[]>(`/api/projects/${props.id}/devlogs`, { method: 'POST', body })
         if (!created) throw new Error('No devlog returned')
 
-        await refreshNuxtData([`project-${props.id}`, 'projects'])
+        await refreshNuxtData([`project-${props.id}`, 'projects', 'project-feed', `admin-project-${props.id}`, 'admin-devlogs'])
         manager.close(props.instance.id)
     } catch (error: any) {
         console.error(error)

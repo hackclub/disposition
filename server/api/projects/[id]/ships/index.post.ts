@@ -13,7 +13,7 @@ export default defineEventHandler(async event => {
         message: "You must onboard and authorize Disposition to access sensitive data before shipping a project."
     })
 
-    if(new Date(user.birthday).setFullYear(new Date(user.birthday).getFullYear() + 19) <= Date.now()) throw createError({
+    if(new Date(user.birthday).setFullYear(new Date(user.birthday).getFullYear() + 18) <= Date.now()) throw createError({
         message: "Unauthorized to ship this project."
     })
 

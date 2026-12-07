@@ -82,7 +82,7 @@ async function submit() {
 
     try {
         await $fetch(`/api/projects/${props.id}/ships`, { method: 'POST', body })
-        await refreshNuxtData([`project-${props.id}`, 'projects', 'notifications'])
+        await refreshNuxtData([`project-${props.id}`, 'projects', 'notifications', 'project-feed', `admin-project-${props.id}`, 'admin-projects', 'admin-ships'])
         page.value = 6
     } catch (error: any) {
         console.error(error)

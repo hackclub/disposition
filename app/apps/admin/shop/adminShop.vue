@@ -8,37 +8,30 @@ const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 let currentTab = ref<string>("items");
 
-const items = ref<Item[]>([]);
-const orders = ref<ServerOrder[]>([]);
-const requests = ref<Request[]>([]);
-
 const orderStatus = ref("");
 const requestStatus = ref("");
 
-async function loadOrders() {
-    orders.value = await $fetch<ServerOrder[]>("/api/shop/orders", {
-        query: { user: "all", status: orderStatus.value || undefined }
-    });
-}
-
-async function loadRequests() {
-    requests.value = await $fetch<Request[]>("/api/shop/requests", {
-        query: { user: "all", status: requestStatus.value || undefined }
-    });
-}
-
-if (admin) {
-    items.value = await $fetch<Item[]>("/api/shop/items/");
-    await Promise.all([loadOrders(), loadRequests()]);
-}
-
-watch(orderStatus, loadOrders);
-watch(requestStatus, loadRequests);
+const [{ data: items }, { data: orders }, { data: requests }] = await Promise.all([
+    useFetch<Item[]>("/api/shop/items/", { key: "admin-shop-items", default: () => [], immediate: admin }),
+    useFetch<ServerOrder[]>("/api/shop/orders", {
+        key: "admin-shop-orders",
+        query: computed(() => ({ user: "all", status: orderStatus.value || undefined })),
+        default: () => [],
+        immediate: admin
+    }),
+    useFetch<Request[]>("/api/shop/requests", {
+        key: "admin-shop-requests",
+        query: computed(() => ({ user: "all", status: requestStatus.value || undefined })),
+        default: () => [],
+        immediate: admin
+    }),
+]);
 
 function deleteItem(id: number) {
     manager.dialogBox("Delete item?", `Do you want to delete item ${id}? This cannot be undone.`, async (result: boolean) => {
         if(!result) return;
-        const response = await $fetch(`/api/shop/items/${id}`, { method: "DELETE" });
+        await $fetch(`/api/shop/items/${id}`, { method: "DELETE" });
+        await refreshNuxtData(["admin-shop-items", "shop-shelves", `item-${id}`]);
         await manager.messageBox("Item deleted successfully!", `Item ${id} deleted successfully!`, { info: true })
     }, { question: true });
 }

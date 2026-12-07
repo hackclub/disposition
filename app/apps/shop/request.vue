@@ -40,6 +40,7 @@ const onSubmit = handleSubmit(async (values) => {
 
     try {
         const response = await $fetch("/api/shop/requests", { method: "POST", body });
+        await refreshNuxtData(["requests", "admin-shop-requests"]);
         manager.messageBox("Success!", `Request id ${response.id} submitted successfully!`, { info: true });
         manager.close(props.instance.id);
     } catch (e: any) {
