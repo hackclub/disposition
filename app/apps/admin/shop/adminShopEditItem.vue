@@ -10,7 +10,7 @@ const props = defineProps<{ instance: WindowInstance, id: number }>()
 const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
-const { data: item } = await useFetch<Item>(`/api/shop/items/${props.id}`);
+const { data: item } = await useFetch<Item>(`/api/shop/items/${props.id}`, { key: `admin-shop-item-${props.id}` });
 const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useForm({
     validationSchema: toTypedSchema(z.object({
         image: z.instanceof(File, { message: "Please choose an image" }).optional(),
@@ -21,6 +21,7 @@ const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useFo
         price: z.number({ error: "Price is required" }).min(1, "Price must be at least 1").optional(),
         description: z.string().optional(),
         staffPick: z.boolean().optional(),
+        region: z.array(z.string()).min(1, "Pick at least one region").optional(),
         urls: z.array(z.url({ error: "Invalid URL" }).or(z.literal(""))).optional(),
     })),
     initialValues: {
@@ -33,6 +34,7 @@ const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useFo
         description: item.value?.description,
         staffPick: item.value?.staffPickAt ? true : false,
         urls: item.value?.urls,
+        region: item.value?.region,
     },
 });
 
@@ -43,6 +45,7 @@ const [media] = defineField("media");
 const [price] = defineField("price");
 const [description] = defineField("description");
 const [staffPick] = defineField("staffPick");
+const [region] = defineField("region");
 const [urls] = defineField("urls");
 
 const hasChanges = computed(() => {
@@ -62,6 +65,7 @@ const hasChanges = computed(() => {
         price.value !== current.price ||
         description.value !== current.description ||
         staffPick.value !== (current.staffPickAt != null) ||
+        [...region.value ?? []].sort().join() !== [...current.region].sort().join() ||
         JSON.stringify(cleaned) !== JSON.stringify(original)
     );
 });
@@ -115,18 +119,16 @@ const onSubmit = handleSubmit(async (values) => {
     if (values.price !== undefined && values.price !== current.price) body.append("price", String(values.price));
     if (values.description !== undefined && values.description !== current.description) body.append("description", values.description);
     if (values.staffPick !== undefined && values.staffPick !== (current.staffPickAt != null)) body.append("staffPick", String(values.staffPick));
+    if (values.region && [...values.region].sort().join() !== [...current.region].sort().join()) body.append("region", values.region.join(","));
 
     if (values.urls) {
         const cleaned = values.urls.map(u => u.trim()).filter(Boolean);
         const original = (current.urls ?? []).map(u => u.trim()).filter(Boolean);
-        if (JSON.stringify(cleaned) !== JSON.stringify(original)) {
-            // send a marker so the server can tell "cleared all URLs" apart from "URLs unchanged"
-            body.append("urlsChanged", "true");
-            cleaned.forEach(u => body.append("urls", u));
-        }
+        if (JSON.stringify(cleaned) !== JSON.stringify(original)) body.append("urls", JSON.stringify(cleaned));
     }
     try {
         const response = await $fetch(`/api/shop/items/${props.id}`, { method: "PATCH", body });
+        await refreshNuxtData(["admin-shop-items", `admin-shop-item-${props.id}`, "shop-shelves", `item-${props.id}`]);
         manager.messageBox("Success!", `Item id ${response.id} edited successfully!`, { info: true });
         manager.close(props.instance.id);
     } catch (e: any) {
@@ -186,6 +188,17 @@ const onSubmit = handleSubmit(async (values) => {
                 <label for="price">Price</label>
                 <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
+
+                <label>Regions</label>
+                <MultiSelect v-model="region" :options="[
+                    { value: 'eu', label: 'Europe' },
+                    { value: 'na', label: 'North America' },
+                    { value: 'sa', label: 'South America' },
+                    { value: 'as', label: 'Asia' },
+                    { value: 'af', label: 'Africa' },
+                    { value: 'oc', label: 'Oceania' },
+                ]" placeholder="No regions" />
+                <span class="error" v-if="errors.region">{{ errors.region }}</span>
 
                 <label for="staffPick" class="checkbox">
                     <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />

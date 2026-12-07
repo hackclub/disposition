@@ -6,11 +6,7 @@ const props = defineProps<{ instance: WindowInstance, projectId: number, id: num
 const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
-const ship = ref<ServerShip>();
-async function load() {
-    ship.value = await $fetch<ServerShip>(`/api/projects/${props.projectId}/ships/${props.id}`);
-}
-if (admin) await load();
+const { data: ship } = await useFetch<ServerShip>(`/api/projects/${props.projectId}/ships/${props.id}`, { key: `admin-ship-${props.id}`, immediate: admin });
 
 const withdrawing = ref(false);
 
@@ -21,7 +17,7 @@ function withdraw() {
         try {
             await $fetch(`/api/projects/${props.projectId}/ships/${props.id}`, { method: "DELETE" });
             await manager.messageBox("Ship withdrawn", `Ship ${props.id} was withdrawn.`, { info: true });
-            await load();
+            await refreshNuxtData([`admin-ship-${props.id}`, "admin-ships", `admin-project-${props.projectId}`, `project-${props.projectId}`, "projects", "project-feed"]);
         } catch (err: any) {
             await manager.messageBox("Couldn't withdraw ship", err?.data?.message ?? err?.message ?? "Unknown error", { error: true });
         } finally {

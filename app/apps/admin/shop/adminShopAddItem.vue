@@ -21,12 +21,14 @@ const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useFo
         price: z.number({ error: "Price is required" }).min(1, "Price must be at least 1"),
         description: z.string(),
         staffPick: z.boolean(),
+        region: z.array(z.string()).min(1, "Pick at least one region"),
         urls: z.array(z.url({ error: "Invalid URL" }).or(z.literal(""))),
     })),
     initialValues: {
         media: "cd",
         description: "",
         staffPick: false,
+        region: ["na", "sa", "eu", "af", "as", "oc"],
         urls: [""],
     },
 });
@@ -38,6 +40,7 @@ const [media] = defineField("media");
 const [price] = defineField("price");
 const [description] = defineField("description");
 const [staffPick] = defineField("staffPick");
+const [region] = defineField("region");
 const [urls] = defineField("urls");
 
 // drag and drop bullshit
@@ -99,10 +102,12 @@ const onSubmit = handleSubmit(async (values) => {
     body.append("price", String(values.price));
     body.append("description", values.description);
     body.append("staffPick", String(values.staffPick));
+    body.append("region", values.region.join(","));
     body.append("urls", JSON.stringify(values.urls));
 
     try {
         const response = await $fetch("/api/shop/items", { method: "POST", body });
+        await refreshNuxtData(["admin-shop-items", "shop-shelves"]);
         manager.messageBox("Success!", `Item id ${response.id} uploaded successfully!`, { info: true });
         manager.close(props.instance.id);
     } catch (e: any) {
@@ -162,6 +167,17 @@ const onSubmit = handleSubmit(async (values) => {
                 <label for="price">Price</label>
                 <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
+
+                <label>Regions</label>
+                <MultiSelect v-model="region" :options="[
+                    { value: 'eu', label: 'Europe' },
+                    { value: 'na', label: 'North America' },
+                    { value: 'sa', label: 'South America' },
+                    { value: 'as', label: 'Asia' },
+                    { value: 'af', label: 'Africa' },
+                    { value: 'oc', label: 'Oceania' },
+                ]" placeholder="No regions" />
+                <span class="error" v-if="errors.region">{{ errors.region }}</span>
 
                 <label for="staffPick" class="checkbox">
                     <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />

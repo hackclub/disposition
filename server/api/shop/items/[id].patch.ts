@@ -54,7 +54,7 @@ export default defineEventHandler(async event => {
             .set({
                 ...setData,
                 ...(newImage && { image: newImage.pathname }),
-                ...(parsed.data.urls && { urls: JSON.parse(parsed.data.urls)})
+                ...(urls && { urls }),
             })
             .where(eq(shopItems.id, id))
     } catch (err) {

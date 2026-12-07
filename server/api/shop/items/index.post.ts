@@ -33,9 +33,10 @@ export default defineEventHandler(async event => {
         genre: parsed.data.genre,
         description: parsed.data.description,
         media: parsed.data.media,
-        urls: JSON.parse(parsed.data.urls),
+        urls: parsed.data.urls,
         image: uploaded.pathname,
         price: parsed.data.price,
+        region: parsed.data.region,
         staffPickAt: parsed.data.staffPick ? sql`now()` : null,
     }
 

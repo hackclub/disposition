@@ -6,7 +6,7 @@ import Devlog from '~/components/cards/devlog.vue'
 
 const manager = useWindowManager();
 const { data: projects } = await useFetch<ServerProject[]>("/api/projects", { key: "projects" });
-const { data: feed } = await useFetch<ServerProjectFeed>("/api/projects/feed");
+const { data: feed } = await useFetch<ServerProjectFeed>("/api/projects/feed", { key: "project-feed" });
 const { loggedIn } = await useUserSession();
 const def = loggedIn.value ? "projects" : "browse"
 const currentTab = ref<"projects" | "browse">(def);

@@ -2,7 +2,7 @@
 import type { Request } from '~/types/database';
 
 const manager = useWindowManager();
-const { data: requests } = await useFetch<Request[]>("/api/shop/requests");
+const { data: requests } = await useFetch<Request[]>("/api/shop/requests", { key: "requests" });
 </script>
 
 <template>

@@ -11,7 +11,7 @@ const props = defineProps<{ item: Item }>()
         <img class="cover" :src="`/images/${item.image}`" :alt="`${item.artist} - ${item.album}`" />
         <p class="album" v-if="item.media == 'other'">{{ item.album }}</p>
         <p class="album" v-else>{{ item.album }} ({{ item.media }})</p>
-        <p class="artist" v-if="item.media != 'other'">{{ item.artist }}</p>
+        <p class="artist" v-if="item.media != 'other'" @click.stop="manager.open('artist', { artist: item.artist })">{{ item.artist }}</p>
         <p class="price">
             {{ item.price }}
             <img :src="coin" />    
@@ -55,6 +55,10 @@ const props = defineProps<{ item: Item }>()
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+
+        &:hover {
+            text-decoration: underline;
+        }
     }
 
     .price {

@@ -15,9 +15,16 @@ export const ItemPostBody = z.object({
     genre: z.string().nullish(),
     description: z.string().max(2048),
     media: z.enum(["cd", "vinyl", "cassette", "other"]), // important!!
-    urls: z.string(), //json
+    // json array, blank entries from the form are dropped
+    urls: z.string().transform((s, ctx) => {
+        try { return JSON.parse(s) } catch {
+            ctx.addIssue({ code: "custom", message: "urls must be a JSON array" });
+            return z.NEVER;
+        }
+    }).pipe(z.array(z.url().or(z.literal("")))).transform(urls => urls.filter(Boolean)),
     price: z.coerce.number().int().min(1),
     staffPick: z.stringbool(),
+    region: z.string().transform(s => s.split(",")).pipe(z.array(z.enum(["na", "sa", "eu", "af", "as", "oc"])).min(1)),
     image: z.instanceof(File),
 })
 
