@@ -9,6 +9,20 @@ if (!admin) manager.close(props.instance.id);
 const { data: ship } = await useFetch<ServerShip>(`/api/projects/${props.projectId}/ships/${props.id}`, { key: `admin-ship-${props.id}`, immediate: admin });
 
 const withdrawing = ref(false);
+const syncing = ref(false);
+
+async function syncAirtable() {
+    syncing.value = true;
+    try {
+        await $fetch(`/api/projects/${props.projectId}/ships/${props.id}/airtable`, { method: "POST" });
+        await manager.messageBox("Synced", `Ship ${props.id} is in Airtable.`, { info: true });
+    } catch (err: any) {
+        await manager.messageBox("Couldn't sync to Airtable", err?.data?.message ?? err?.message ?? "Unknown error", { error: true });
+    } finally {
+        syncing.value = false;
+        await refreshNuxtData(`admin-ship-${props.id}`);
+    }
+}
 
 function withdraw() {
     manager.dialogBox("Withdraw ship?", `Do you want to withdraw ship ${props.id}? This pulls it out of Ari's review queue and the user will have to ship again.`, async (result: boolean) => {
@@ -50,6 +64,12 @@ function withdraw() {
 
             <label v-if="ship.overrideSeconds != null">Override:</label>
             <p v-if="ship.overrideSeconds != null">{{ formatDuration(ship.overrideSeconds) }} ({{ ship.overrideReason || "no reason given" }})</p>
+
+            <label v-if="ship.reviewedAt">Reviewed:</label>
+            <p v-if="ship.reviewedAt">{{ formatTimestamp(ship.reviewedAt) }}{{ ship.review?.reviewer ? ` by ${ship.review.reviewer.email}` : "" }}</p>
+
+            <label v-if="ship.status === 'accepted'">Airtable:</label>
+            <p v-if="ship.status === 'accepted'">{{ ship.airtableError ? `failed: ${ship.airtableError}` : ship.airtableSyncedAt ? `synced ${formatTimestamp(ship.airtableSyncedAt)}` : "not synced" }}</p>
         </div>
 
         <div class="vertical">
@@ -69,6 +89,12 @@ function withdraw() {
             <label>Internal message</label>
             <p>{{ ship.internalMessage || "none" }}</p>
 
+            <label>Audit note</label>
+            <p>{{ ship.review?.audit_note || "none" }}</p>
+
+            <label>Technical features</label>
+            <p>{{ ship.review?.justification?.technical_features || "none" }}</p>
+
             <label>AI</label>
             <p>{{ ship.ai ? `yes: ${ship.aiDeclaration}` : "no" }}</p>
 
@@ -84,6 +110,7 @@ function withdraw() {
             <div class="upload-div">
                 <!-- ari only lets you withdraw ships that haven't been decided yet -->
                 <button v-if="!ship.withdrawnAt && (ship.status === 'idle' || ship.status === 'claimed')" :disabled="withdrawing" @click="withdraw">Withdraw from Ari</button>
+                <button v-if="ship.status === 'accepted'" :disabled="syncing" @click="syncAirtable">Sync to Airtable</button>
             </div>
         </div>
     </div>

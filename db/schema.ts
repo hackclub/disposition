@@ -1,4 +1,4 @@
-import { pgTable, numeric, integer, varchar, text, boolean, timestamp, index, unique, primaryKey, pgEnum, foreignKey, type AnyPgColumn } from "drizzle-orm/pg-core"
+import { pgTable, numeric, integer, varchar, text, boolean, jsonb, timestamp, index, unique, primaryKey, pgEnum, foreignKey, type AnyPgColumn } from "drizzle-orm/pg-core"
 
 export const verificationStatus = pgEnum("verification_status", [
 	"needs_submission",
@@ -96,6 +96,26 @@ export const ships = pgTable("ships", {
 
 	update: boolean().notNull().default(false),
 	updateDeclaration: text("update_declaration"),
+	// ari's `review` object, as sent with the last decision
+	review: jsonb().$type<{
+		approved_seconds?: number,
+		note_to_maker?: string,
+		audit_note?: string,
+		justification?: {
+			hackatime_projects?: string,
+			hackatime_user_id?: string,
+			lapse_links?: string,
+			technical_features?: string,
+			deflation_reason?: string,
+		},
+		reviewer?: { email: string, slack_id: string | null },
+		[key: string]: unknown,
+	}>(),
+	reviewedAt: timestamp("reviewed_at", { mode: 'date', withTimezone: true }),
+
+	airtableRecordId: varchar("airtable_record_id", { length: 17 }),
+	airtableSyncedAt: timestamp("airtable_synced_at", { mode: 'date', withTimezone: true }),
+	airtableError: text("airtable_error"),
 
 	withdrawnAt: timestamp("withdrawn_at", { mode: 'date', withTimezone: true }),
 	timestamp: timestamp({ mode: 'date', withTimezone: true }).defaultNow().notNull()
