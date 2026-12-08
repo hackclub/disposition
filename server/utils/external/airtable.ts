@@ -88,7 +88,7 @@ export async function upsertShipRecord(shipId: number) {
         method: "PATCH",
         headers: headers(),
         body: {
-            performUpsert: { fieldsToMergeOn: "Disposition Ship ID" },
+            performUpsert: { fieldsToMergeOn: ["Disposition Ship ID"] },
             typecast: true,
             records: [{ fields }],
         },

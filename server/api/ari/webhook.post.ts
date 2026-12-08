@@ -75,7 +75,20 @@ export default defineEventHandler(async event => {
         statusCode: 404,
         message: "Ship not found"
     });
-    if (ship.status === status) return { ok: true };
+    
+    if (ship.status === status) {
+        // repeat approval: payout already happened, but airtable may have failed the first time
+        if (payload.event === "review.approved") try {
+            const { records } = await $fetch<{ records: unknown[] }>(config.airtable.url, {
+                headers: { Authorization: `Bearer ${config.airtable.token}` },
+                query: { filterByFormula: `{Disposition Ship ID} = '${ship.id}'`, maxRecords: 1 },
+            });
+            if (!records.length) await upsertShipRecord(ship.id);
+        } catch (err) {
+            console.error(`[airtable] failed to sync ship #${ship.id}:`, err);
+        }
+        return { ok: true };
+    }
 
     const approved = payload.event === "review.approved";
     const note = payload.review?.note_to_maker || null;
@@ -102,6 +115,7 @@ export default defineEventHandler(async event => {
             ))
             .orderBy(desc(balanceEvents.timestamp))
             .limit(1) : [];
+        
         // ships paid before this description existed never had a multiplier
         const paid = ship.status === "accepted" ? lastPayout?.value ?? Math.round((ship.overrideSeconds ?? 0) / 3600 * 25) : 0;
         if (paid) await tx.insert(balanceEvents).values({
