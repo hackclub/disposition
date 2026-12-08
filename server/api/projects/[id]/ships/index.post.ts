@@ -8,7 +8,7 @@ export default defineEventHandler(async event => {
     const { admin, session } = await isAdmin(event);
     const user = await getDBUser(event);
 
-    if (!user.onboardedAt || !user.addresses || !user.birthday) throw createError({
+    if (!user.onboardedAt || !user.addresses.length || !user.birthday) throw createError({
         statusCode: 403,
         message: "You must onboard and authorize Disposition to access sensitive data before shipping a project."
     })

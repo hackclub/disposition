@@ -197,12 +197,21 @@ export type Ship = {
     aiDeclaration?: string | null,
     update?: boolean,
     updateDeclaration?: string | null,
+    reviewedAt?: Date | null,
 
     // admin
     overrideSeconds?: number | null,
     overrideReason?: string | null,
     internalMessage?: string | null,
     withdrawnAt?: Date | null,
+    review?: {
+        audit_note?: string,
+        justification?: { technical_features?: string, lapse_links?: string, deflation_reason?: string },
+        reviewer?: { email: string, slack_id: string | null },
+    } | null,
+    airtableRecordId?: string | null,
+    airtableSyncedAt?: Date | null,
+    airtableError?: string | null,
 }
 
 export type VerificationStatus = "needs_submission" | "pending" | "verified" | "ineligible";

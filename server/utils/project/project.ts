@@ -141,12 +141,12 @@ export async function getTotalSeconds(id: number): Promise<number> {
 // }
 
 function getPublicShipColumns() {
-    const { hackatimeProjects, statusMessage, reviewerNote, overrideSeconds, overrideReason, internalMessage, ai, aiDeclaration, update, updateDeclaration, withdrawnAt, ...publicShipColumns } = getTableColumns(ships);
+    const { hackatimeProjects, statusMessage, reviewerNote, overrideSeconds, overrideReason, internalMessage, ai, aiDeclaration, update, updateDeclaration, withdrawnAt, review, reviewedAt, airtableRecordId, airtableSyncedAt, airtableError, ...publicShipColumns } = getTableColumns(ships);
     return publicShipColumns
 }
 
 function getPrivateShipColumns() {
-    const { internalMessage, overrideSeconds, overrideReason, withdrawnAt, ...privateShipColumns } = getTableColumns(ships);
+    const { internalMessage, overrideSeconds, overrideReason, withdrawnAt, review, airtableRecordId, airtableSyncedAt, airtableError, ...privateShipColumns } = getTableColumns(ships);
     return privateShipColumns
 }
 
