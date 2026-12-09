@@ -4,14 +4,13 @@ import { useForm } from "vee-validate";
 import { toTypedSchema } from '@vee-validate/zod'
 import * as z from "zod";
 import Item from '~~/app/apps/shop/item.vue';
-import placeholder from '~/assets/icons/item-image-placeholder.svg';
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
 const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
-const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useForm({
+const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting } = useForm({
     validationSchema: toTypedSchema(z.object({
         image: z.instanceof(File, { message: "Please choose an image" }),
         artist: z.string().trim().optional(),
@@ -19,6 +18,7 @@ const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useFo
         genre: z.string().trim().optional(),
         media: z.enum(["cd", "vinyl", "cassette", "other"]),
         price: z.number({ error: "Price is required" }).min(1, "Price must be at least 1"),
+        maxQuantity: z.number({ error: "Max quantity is required" }).int().min(1, "Max quantity must be at least 1"),
         description: z.string(),
         staffPick: z.boolean(),
         region: z.array(z.string()).min(1, "Pick at least one region"),
@@ -26,6 +26,7 @@ const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useFo
     })),
     initialValues: {
         media: "cd",
+        maxQuantity: 1,
         description: "",
         staffPick: false,
         region: ["na", "sa", "eu", "af", "as", "oc"],
@@ -38,18 +39,14 @@ const [album] = defineField("album");
 const [genre] = defineField("genre");
 const [media] = defineField("media");
 const [price] = defineField("price");
+const [maxQuantity] = defineField("maxQuantity");
 const [description] = defineField("description");
 const [staffPick] = defineField("staffPick");
 const [region] = defineField("region");
 const [urls] = defineField("urls");
 
-// drag and drop bullshit
-const fileInput = ref<HTMLInputElement | null>(null);
-const isDragging = ref(false);
-const previewUrl = ref<string | null>(null);
-
 const canSubmit = computed(() => {
-    if (!previewUrl.value) return false;
+    if (!values.image) return false;
     if (!album.value?.trim()) return false;
     if (!price.value || price.value < 1) return false;
 
@@ -64,19 +61,6 @@ const canSubmit = computed(() => {
 const genres = ref<string[]>([]);
 if (admin) genres.value = await $fetch<string[]>("/api/shop/genres");
 
-function setImage(file: File | undefined) {
-    if (!file || !file.type.startsWith("image/")) return;
-
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-    previewUrl.value = URL.createObjectURL(file);
-    setFieldValue("image", file); // validates against the schema
-}
-
-function onDrop(e: DragEvent) {
-    isDragging.value = false;
-    setImage(e.dataTransfer?.files?.[0]);
-}
-
 function addUrl() {
     urls.value = [...(urls.value ?? []), ""];
 }
@@ -84,10 +68,6 @@ function addUrl() {
 function removeUrl(i: number) {
     urls.value = (urls.value ?? []).filter((_, idx) => idx !== i);
 }
-
-onBeforeUnmount(() => {
-    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-});
 
 // only runs if validation passes
 const onSubmit = handleSubmit(async (values) => {
@@ -100,6 +80,7 @@ const onSubmit = handleSubmit(async (values) => {
     if(values.genre) body.append("genre", values.genre);
     body.append("media", values.media);
     body.append("price", String(values.price));
+    if (values.media === "other") body.append("maxQuantity", String(values.maxQuantity));
     body.append("description", values.description);
     body.append("staffPick", String(values.staffPick));
     body.append("region", values.region.join(","));
@@ -119,16 +100,7 @@ const onSubmit = handleSubmit(async (values) => {
 <template>
     <form class="content" v-if="admin" @submit.prevent="onSubmit">
         <div class="horizontal">
-            <div class="vertical">
-                <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" v-show="false"
-                    @change="(e) => setImage((e.target as HTMLInputElement).files?.[0])" />
-
-                <img class="drag-and-drop" :class="{ dragging: isDragging }" :src="previewUrl ?? placeholder"
-                    alt="Item image" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
-                    @drop.prevent="onDrop" />
-                <button type="button" @click="fileInput?.click()">Upload from files</button>
-                <span class="error" v-if="errors.image">{{ errors.image }}</span>
-            </div>
+            <ImageUpload :window-id="instance.id" :error="errors.image" @image="(file) => setFieldValue('image', file)" />
             <div class="vertical fields">
                 <template v-if="media != 'other'">
                     <label for="artist">Artist</label>
@@ -167,6 +139,12 @@ const onSubmit = handleSubmit(async (values) => {
                 <label for="price">Price</label>
                 <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
+
+                <template v-if="media == 'other'">
+                    <label for="maxQuantity">Max quantity per order</label>
+                    <input type="number" min="1" id="maxQuantity" v-model.number="maxQuantity" />
+                    <span class="error" v-if="errors.maxQuantity">{{ errors.maxQuantity }}</span>
+                </template>
 
                 <label>Regions</label>
                 <MultiSelect v-model="region" :options="[
@@ -247,17 +225,6 @@ const onSubmit = handleSubmit(async (values) => {
     flex-direction: column;
 
     gap: 3px;
-}
-
-.drag-and-drop {
-    width: 250px;
-    height: 250px;
-    border: 2px dashed var(--color-gray-dark);
-    box-sizing: border-box;
-}
-
-.drag-and-drop.dragging {
-    border-color: blue;
 }
 
 .content {

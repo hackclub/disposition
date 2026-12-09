@@ -96,7 +96,7 @@ export const ships = pgTable("ships", {
 
 	update: boolean().notNull().default(false),
 	updateDeclaration: text("update_declaration"),
-	// ari's `review` object, as sent with the last decision
+
 	review: jsonb().$type<{
 		approved_seconds?: number,
 		note_to_maker?: string,
@@ -270,6 +270,7 @@ export const shopItems = pgTable("shop_items", {
 	image: text().notNull(),
 	description: text().notNull(),
 	media: shopItemMedia().notNull(),
+	maxQuantity: integer("max_quantity").default(1).notNull(),
 	urls: text().array().notNull(),
 	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	price: integer().notNull(),
@@ -281,6 +282,7 @@ export const shopOrders = pgTable("shop_orders", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity(),
 	user: varchar({ length: 16 }).notNull().references(() => users.hcaId),
 	item: integer().notNull().references(() => shopItems.id),
+	quantity: integer().notNull().default(1),
 	status: shopOrderStatus().default('idle').notNull(),
 	message: text(),
 

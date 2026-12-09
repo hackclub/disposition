@@ -25,7 +25,7 @@ async function cancelOrder(id: number) {
         <div class="order" v-for="(order, i) in orders">
             <img :src="`/images/${order.item.image}`" class="cover" />
             <div>
-                <h2 v-if="order.item.media == 'other'">{{ order.item.album }}</h2>
+                <h2 v-if="order.item.media == 'other'">{{ order.item.album }}<template v-if="order.quantity > 1"> ×{{ order.quantity }}</template></h2>
                 <h2 v-else>{{ order.item.album }} - {{ order.item.artist }} ({{ order.item.media }})</h2>
 
                 <p>{{ new Date(order.timestamp).getDate() }}/{{ new Date(order.timestamp).getMonth() }}/{{ new

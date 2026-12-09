@@ -36,6 +36,7 @@ export default defineEventHandler(async event => {
         urls: parsed.data.urls,
         image: uploaded.pathname,
         price: parsed.data.price,
+        maxQuantity: parsed.data.maxQuantity,
         region: parsed.data.region,
         staffPickAt: parsed.data.staffPick ? sql`now()` : null,
     }

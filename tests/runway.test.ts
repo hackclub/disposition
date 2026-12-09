@@ -44,6 +44,16 @@ test("an approved ship sends approved and paid_out with project totals", () => {
     ]);
 });
 
+test("a payout adjusted after re-review counts toward the paid_out total", () => {
+    const adjusted = { ...payout(11, 1, -20, 3), description: "(automated) payout adjusted for ship #1" };
+    const events = getRunwayEvents(7, project, [ship(1, "accepted", 3600, 3)], [payout(10, 1, 50, 2), adjusted]);
+
+    assert.deepEqual(events.map(event => [event.type, event.seconds, event.coins, event.key]), [
+        ["approved", 3600, undefined, `project_7:approved:ship_1:${day(3).getTime()}:event_11`],
+        ["paid_out", 3600, 30, "project_7:paid_out:event_11"],
+    ]);
+});
+
 test("undoing the approval sends recalled, and approving again uses new keys", () => {
     const first = getRunwayEvents(7, project, [ship(1, "accepted", 7200, 2)], [payout(10, 1, 50, 2)]);
     const undone = getRunwayEvents(7, project, [ship(1, "rejected", null, 3)], [payout(10, 1, 50, 2), payout(11, 1, -50, 3)], true);

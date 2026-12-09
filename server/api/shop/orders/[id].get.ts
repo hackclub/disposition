@@ -47,6 +47,7 @@ export default defineEventHandler(async event => {
         id: result.order.id,
         user: result.user,
         item: result.item,
+        quantity: result.order.quantity,
         status: result.order.status,
         message: result.order.message,
         tracking: result.order.tracking,

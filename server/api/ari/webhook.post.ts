@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { balanceEvents, projects, ships } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
@@ -77,16 +78,23 @@ export default defineEventHandler(async event => {
     const note = payload.review?.note_to_maker || null;
     const approvedSeconds = approved ? payload.review?.approved_seconds ?? 0 : 0;
 
-    // 1. database. errors here fail the webhook so ari sends it again
-    let changed = false;
-    if (ship.status !== status) {
+    // 1. database. errors here fail the webhook so ari sends it again.
+    // a redelivery with the same status still counts if ari's review differs from what we have
+    let statusChanged = false;
+    let updated = false;
+    if (ship.status !== status || (status !== "idle" && payload.review && !isDeepStrictEqual(ship.review, payload.review))) {
         const [project] = await db.select({ badges: projects.badges }).from(projects).where(eq(projects.id, ship.project));
         const platinum = !!project?.badges?.includes("platinum");
 
-        changed = await db.transaction(async tx => {
+        ({ statusChanged, updated } = await db.transaction(async tx => {
             // lock the ship so ari retrying at the same time can't pay out twice
-            const [locked] = await tx.select({ status: ships.status }).from(ships).where(eq(ships.id, ship.id)).for("update");
-            if (locked?.status === status) return false;
+            const [locked] = await tx.select({ status: ships.status, review: ships.review, overrideSeconds: ships.overrideSeconds })
+                .from(ships)
+                .where(eq(ships.id, ship.id))
+                .for("update");
+            if (!locked) return { statusChanged: false, updated: false };
+            const statusChanged = locked.status !== status;
+            if (!statusChanged && isDeepStrictEqual(locked.review, payload.review)) return { statusChanged, updated: false };
 
             await tx.update(ships).set({
                 status,
@@ -106,6 +114,7 @@ export default defineEventHandler(async event => {
                     or(
                         inArray(balanceEvents.description, [
                             `(automated) payout for ship #${ship.id}`,
+                            `(automated) payout adjusted for ship #${ship.id}`,
                             `(automated) payout undone for ship #${ship.id}`,
                             `Ship #${ship.id}: approval undone`,
                         ]),
@@ -114,37 +123,31 @@ export default defineEventHandler(async event => {
                 ));
             const paid = balance?.paid ?? 0;
 
-            if (!approved && paid > 0) await tx.insert(balanceEvents).values({
-                user: ship.user,
-                value: -paid,
-                description: `(automated) payout undone for ship #${ship.id}`,
-                author: "system",
-            });
-
-            if (approved && paid > 0) console.warn(`[ari] ship #${ship.id} was approved again but already has ${paid} coins paid out, not paying again`);
-
             // 25 coins an hour, 1.25x for platinum projects
             const earned = Math.round(approvedSeconds / 3600 * 25 * (platinum ? 1.25 : 1));
-            if (approved && paid <= 0 && earned) await tx.insert(balanceEvents).values({
+            // never pay twice: un-approving takes back what went out, and an approval that already
+            // paid only moves by the difference when the approved hours changed
+            const [delta, description] = !approved ? [paid > 0 ? -paid : 0, "payout undone"]
+                : paid <= 0 ? [earned, "payout"]
+                : approvedSeconds !== locked.overrideSeconds ? [earned - paid, "payout adjusted"]
+                : [0, ""];
+            if (delta) await tx.insert(balanceEvents).values({
                 user: ship.user,
-                value: earned,
-                description: `(automated) payout for ship #${ship.id}`,
+                value: delta,
+                description: `(automated) ${description} for ship #${ship.id}`,
                 author: "system",
             });
 
-            return true;
-        });
-    } else if (status !== "idle" && !ship.review && payload.review) {
-        // repeat delivery for a ship decided before reviews were stored
-        await db.update(ships).set({ review: payload.review, reviewedAt: new Date() }).where(eq(ships.id, ship.id));
+            return { statusChanged, updated: true };
+        }));
     }
 
-    if (changed) queueRunway(async () => {
-        await syncRunwayProject(ship.project, false, ship.status === "accepted" ? { shipId: ship.id, approvedAt: ship.reviewedAt ?? ship.timestamp } : undefined);
+    if (updated) queueRunway(async () => {
+        await syncRunwayProject(ship.project, false, statusChanged && ship.status === "accepted" ? { shipId: ship.id, approvedAt: ship.reviewedAt ?? ship.timestamp } : undefined);
         await syncRunwayCurrency();
     });
 
-    if (changed) try {
+    if (statusChanged) try {
         await sendNotification({
             title: `🚢 Ship #${ship.id}: ${title}`,
             description: note ?? (status === "idle"
@@ -159,13 +162,13 @@ export default defineEventHandler(async event => {
     // 2. airtable copies whatever the db has now. failures get saved on the ship and never undo step 1
     try {
         if (status === "accepted") {
-            // repeat deliveries only fill in a missing row, so edits made in airtable stay
-            const missing = changed || !(await $fetch<{ records: unknown[] }>(config.airtable.url, {
+            // a pure repeat only fills in a missing row, so edits made in airtable stay
+            const missing = updated || !(await $fetch<{ records: unknown[] }>(config.airtable.url, {
                 headers: { Authorization: `Bearer ${config.airtable.token}` },
                 query: { filterByFormula: `{Disposition Ship ID} = '${ship.id}'`, maxRecords: 1 },
             })).records.length;
             if (missing) await upsertShipRecord(ship.id);
-        } else if (changed && ship.status === "accepted") await removeShipRecord(ship.id);
+        } else if (statusChanged && ship.status === "accepted") await removeShipRecord(ship.id);
     } catch (err) {
         console.error(`[airtable] failed to sync ship #${ship.id}:`, err);
     }

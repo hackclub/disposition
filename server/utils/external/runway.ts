@@ -6,7 +6,7 @@ const config = useRuntimeConfig();
 const coinValue = 0.2;
 const slackIdPattern = /^[UW][A-Z0-9]{6,20}$/;
 const payoutDescriptions = [
-    /^\(automated\) payout (?:undone )?for ship #(\d+)$/,
+    /^\(automated\) payout (?:undone |adjusted )?for ship #(\d+)$/,
     /^Ship #(\d+): approval undone$/,
     /^Ship #(\d+): approved \(/,
 ];
