@@ -29,6 +29,9 @@ services:
       NUXT_ARI_OUTBOUND_SECRET: ${ARI_OUTBOUND_SECRET}
       NUXT_ARI_PROGRAM_ID: ${ARI_PROGRAM_ID}
 
+      NUXT_RUNWAY_URL: ${RUNWAY_URL}
+      NUXT_RUNWAY_KEY: ${RUNWAY_KEY}
+
       # public URL the site is served from (used for oauth redirects etc.)
       NUXT_PUBLIC_BASE_URL: ${BASE_URL:-http://localhost:3000}
     volumes:

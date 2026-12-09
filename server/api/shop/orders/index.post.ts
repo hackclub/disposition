@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { shopItems, shopOrders, balanceEvents, addresses, users } from "~~/db/schema";
 import { OrderPostBody } from "~~/server/utils/shop/order";
 import { sendNotification } from "~~/server/utils/notification";
+import { queueRunway, syncRunwayCurrency, syncRunwayOrder } from "~~/server/utils/external/runway";
 
 export default defineEventHandler(async event => {
     const session = await requireUserSession(event);
@@ -64,6 +65,11 @@ export default defineEventHandler(async event => {
         });
 
         return { result: result!, balance };
+    });
+
+    queueRunway(async () => {
+        await syncRunwayOrder(result.id);
+        await syncRunwayCurrency();
     });
 
     if (item.media === "other") {

@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { balanceEvents, projects, ships } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { removeShipRecord, upsertShipRecord } from "~~/server/utils/external/airtable";
+import { queueRunway, syncRunwayCurrency, syncRunwayProject } from "~~/server/utils/external/runway";
 
 // ari webhook :)
 export default defineEventHandler(async event => {
@@ -140,6 +141,11 @@ export default defineEventHandler(async event => {
             return { statusChanged, updated: true };
         }));
     }
+
+    if (updated) queueRunway(async () => {
+        await syncRunwayProject(ship.project, false, statusChanged && ship.status === "accepted" ? { shipId: ship.id, approvedAt: ship.reviewedAt ?? ship.timestamp } : undefined);
+        await syncRunwayCurrency();
+    });
 
     if (statusChanged) try {
         await sendNotification({

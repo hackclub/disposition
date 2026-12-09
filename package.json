@@ -8,7 +8,8 @@
 		"generate": "nuxt generate",
 		"preview": "nuxt preview",
 		"postinstall": "nuxt prepare",
-		"typecheck": "nuxi typecheck"
+		"typecheck": "nuxi typecheck",
+		"test": "tsx --tsconfig .nuxt/tsconfig.server.json --test tests/*.test.ts"
 	},
 	"dependencies": {
 		"@comark/vue": "^0.8.1",
