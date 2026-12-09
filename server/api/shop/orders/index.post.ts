@@ -19,9 +19,9 @@ export default defineEventHandler(async event => {
 
     const [item] = await db.select().from(shopItems)
         .where(eq(shopItems.id, parsed.data.item));
-    if (!item) {
-        throw createError({ statusCode: 404, message: "Item not found" });
-    }
+    if (!item) throw createError({ statusCode: 404, message: "Item not found" });
+    if (item.media !== "other" && parsed.data.quantity > 1) throw createError({ statusCode: 400, message: "Cannot order more than 1 record per person" })
+    if (parsed.data.quantity > item.maxQuantity) throw createError({ statusCode: 400, message: "Cannot order more than the max quantity allowed" })
 
     const [address] = await db.select({ id: addresses.id }).from(addresses)
         .where(and(eq(addresses.id, parsed.data.address), eq(addresses.user, session.user.id)));
@@ -30,7 +30,7 @@ export default defineEventHandler(async event => {
     }
 
     const { result, balance } = await db.transaction(async tx => {
-        // locking the user row makes concurrent orders wait their turn, so they can't all spend the same balance
+        // u gotta lock that shi
         await tx.select({ hcaId: users.hcaId }).from(users)
             .where(eq(users.hcaId, session.user.id))
             .for("update");
@@ -41,7 +41,7 @@ export default defineEventHandler(async event => {
             .from(balanceEvents)
             .where(eq(balanceEvents.user, session.user.id));
 
-        if (balance < item.price) {
+        if (balance < item.price * parsed.data.quantity) {
             throw createError({
                 statusCode: 422,
                 message: "Insufficient balance"
@@ -51,6 +51,7 @@ export default defineEventHandler(async event => {
         const [result] = await tx.insert(shopOrders).values({
             user: session.user.id,
             item: item.id,
+            quantity: parsed.data.quantity,
             message: parsed.data.message || null,
             shippingAddress: address.id,
         }).returning({ id: shopOrders.id });
@@ -58,22 +59,30 @@ export default defineEventHandler(async event => {
         await tx.insert(balanceEvents).values({
             user: session.user.id,
             description: `Shop order ${result!.id} (automated)`,
-            value: -item.price,
+            value: -(item.price * parsed.data.quantity),
             author: "system",
         });
 
         return { result: result!, balance };
     });
 
-    await sendNotification({
-        title: `ℹ️ Order #${result.id}: Placed`,
-        description: `📀 ${item.album} by ${item.artist}`,
-        user: session.user.id
-    });
+    if (item.media === "other") {
+        await sendNotification({
+            title: `ℹ️ Order #${result.id}: Placed`,
+            description: `🛍️ x${parsed.data.quantity} ${item.album}`,
+            user: session.user.id
+        });
+    } else {
+        await sendNotification({
+            title: `ℹ️ Order #${result.id}: Placed`,
+            description: `📀 ${item.album} by ${item.artist}`,
+            user: session.user.id
+        });
+    }
 
     setResponseStatus(event, 201);
     return {
         id: result.id,
-        balance: balance - item.price
+        balance: balance - item.price * parsed.data.quantity
     };
 })

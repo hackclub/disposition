@@ -19,6 +19,10 @@ if (session.loggedIn.value) {
 }
 const { data: item } = await useFetch<ServerItem>(`/api/shop/items/${props.id}`, { key: `item-${props.id}` });
 
+// records are always one per order, the server rejects more
+const maxQuantity = computed(() => item.value?.media === "other" ? item.value.maxQuantity : 1);
+const quantity = ref(1);
+const total = computed(() => (item.value?.price ?? 0) * quantity.value);
 
 const address = ref<string>();
 if (session.loggedIn.value && user.value && user.value.addresses) {
@@ -31,12 +35,19 @@ async function callback(result: boolean) {
     if (!address.value) return;
     const data = new FormData();
     data.append("item", String(props.id));
+    data.append("quantity", String(quantity.value));
     data.append("message", "");
     data.append("address", String(address.value));
 
-    const response = await $fetch(`/api/shop/orders`, {
-        method: "POST", body: data
-    });
+    let response;
+    try {
+        response = await $fetch(`/api/shop/orders`, {
+            method: "POST", body: data
+        });
+    } catch (e: any) {
+        manager.messageBox("Error!", e.data?.message ?? "There was an error placing your order", { error: true });
+        return;
+    }
     if (!response) {
         await manager.messageBox("Error!", `There was an error placing your order,\nplease check the browser console and report this to @sl4shed!`, { error: true });
         return;
@@ -118,22 +129,30 @@ async function callback(result: boolean) {
                     <button v-else @click="navigateTo('/oauth-sensitive', { external: true })">Get addresses from Hack
                         Club Auth</button>
 
+                    <template v-if="maxQuantity > 1">
+                        <b>Quantity</b>
+                        <select v-model.number="quantity">
+                            <option v-for="n in maxQuantity" :key="n" :value="n">{{ n }}</option>
+                        </select>
+                    </template>
+
                     <b>Order summary</b>
                     <div class="summary">
                         <p><b>Item price: </b>{{ item.price }}</p>
+                        <p v-if="maxQuantity > 1"><b>Quantity: </b>× {{ quantity }}</p>
                         <p><b>Current balance: </b>{{ balance }}</p>
 
                         <hr />
 
-                        <p><b>Balance after purchase: {{ balance - item.price }}</b></p>
+                        <p><b>Balance after purchase: {{ balance - total }}</b></p>
                     </div>
 
                     <button v-if="!user.addresses || !address" disabled>You need to provide a shipping address</button>
-                    <button v-else-if="item.price > balance" disabled>You need {{ item.price - balance }} more
+                    <button v-else-if="total > balance" disabled>You need {{ total - balance }} more
                         coins!</button>
                     <button v-else @click="manager.dialogBox(
                         'Confirm order',
-                        `Are you sure you want to buy ${item.album} for ${item.price}C?`,
+                        `Are you sure you want to buy ${quantity > 1 ? `${quantity}× ` : ''}${item.album} for ${total}C?`,
                         callback,
                         {
                             question: true

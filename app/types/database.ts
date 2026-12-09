@@ -6,6 +6,7 @@ export type Order = {
     id: number,
     user: number,
     item: number,
+    quantity: number,
     status: OrderStatus,
     message: string,
     adminMessage?: string,
@@ -19,6 +20,7 @@ export type ServerOrder = {
     id: number,
     user: User,
     item: Item,
+    quantity: number,
     status: OrderStatus,
     message: string,
     adminMessage?: string,
@@ -38,6 +40,7 @@ export type Item = {
     urls?: string[],
     added: Date,
     price: number,
+    maxQuantity: number,
     staffPickAt: Date,
     region: string[]
 }
@@ -54,6 +57,7 @@ export type ServerItem = {
     urls?: string[],
     added: Date,
     price: number,
+    maxQuantity: number,
     staffPickAt: Date,
 
     tracks: number,

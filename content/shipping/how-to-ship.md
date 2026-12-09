@@ -31,6 +31,20 @@ What counts is the code that ends up in your project, not how often you asked AI
 
 And being under 30% doesn't mean you get accepted! If your project doesn't look like it had effort put into it, it's getting rejected, AI or not.
 
+## - Art time
+
+A maximum of 30% of the time logged on your project can be art time. If there's more, your hours get deflated until art is 30% of the total.
+
+Art time is making things in creative tools without writing code, like:
+
+- making music in a DAW (FL Studio, Ableton, Logic, GarageBand...)
+- drawing in drawing apps (Krita, Procreate, Photoshop, Aseprite...)
+- and stuff like that
+
+Making music with code (Strudel, Sonic Pi, TidalCycles...) is code, not art time.
+
+For example: if you log 7h of code and 6h of art, art can only be 3h of it (30% of 10h), so your ship counts as 10h.
+
 ## - Your writing has to be yours
 
 Your README, your devlogs and your ship description have to be written by you. No AI, not even "just to clean it up". We want to hear from you, typos and all!
