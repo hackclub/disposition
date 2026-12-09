@@ -67,6 +67,11 @@ export default defineNuxtConfig({
 			url: process.env.AIRTABLE_URL // table endpoint, e.g. https://api.airtable.com/v0/appXXXX/tblXXXX
 		},
 
+		runway: {
+			url: process.env.RUNWAY_URL,
+			key: process.env.RUNWAY_KEY
+		},
+
 		public: {
 			baseUrl: process.env.BASE_URL,
 			adminIds: JSON.parse(process.env.ADMIN_IDS ?? '[]'),

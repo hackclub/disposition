@@ -4,6 +4,7 @@ import { shopItems, shopOrders } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { OrderAdminPatchBody, OrderPatchBody } from "~~/server/utils/shop/order";
 import { isAdmin } from "~~/server/utils/requireAdmin"
+import { queueRunway, syncRunwayOrder } from "~~/server/utils/external/runway";
 
 const orderStatusLabels: Record<string, string> = {
     idle: "Idle",
@@ -39,6 +40,8 @@ export default defineEventHandler(async event => {
     await db.update(shopOrders)
         .set(parsed.data)
         .where(eq(shopOrders.id, id));
+
+    if (parsed.data.status && parsed.data.status !== existing.status) queueRunway(() => syncRunwayOrder(id, true));
 
     if (admin) {
         const newStatus = "status" in parsed.data && parsed.data.status !== existing.status ? parsed.data.status : undefined;

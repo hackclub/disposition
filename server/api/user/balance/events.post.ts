@@ -1,6 +1,7 @@
 import { BalanceEventPostBody } from "~~/server/utils/user/balanceEvent";
 import * as z from "zod";
 import { balanceEvents } from "~~/db/schema";
+import { queueRunway, syncRunwayCurrency } from "~~/server/utils/external/runway";
 
 export default defineEventHandler(async event => {
     const session = await requireAdmin(event);
@@ -23,6 +24,7 @@ export default defineEventHandler(async event => {
     }
 
     const [result] = await db.insert(balanceEvents).values(balanceEvent).returning({ id: balanceEvents.id });
+    queueRunway(syncRunwayCurrency);
     setResponseStatus(event, 201);
     return { id: result!.id };
 })

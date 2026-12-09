@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { balanceEvents, projects, ships } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { removeShipRecord, upsertShipRecord } from "~~/server/utils/external/airtable";
+import { queueRunway, syncRunwayCurrency, syncRunwayProject } from "~~/server/utils/external/runway";
 
 // ari webhook :)
 export default defineEventHandler(async event => {
@@ -137,6 +138,11 @@ export default defineEventHandler(async event => {
         // repeat delivery for a ship decided before reviews were stored
         await db.update(ships).set({ review: payload.review, reviewedAt: new Date() }).where(eq(ships.id, ship.id));
     }
+
+    if (changed) queueRunway(async () => {
+        await syncRunwayProject(ship.project, false, ship.status === "accepted" ? { shipId: ship.id, approvedAt: ship.reviewedAt ?? ship.timestamp } : undefined);
+        await syncRunwayCurrency();
+    });
 
     if (changed) try {
         await sendNotification({
