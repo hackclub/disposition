@@ -248,5 +248,12 @@ async function callback(event: H3Event) {
         verificationStatus: identity.verification_status,
     }).onConflictDoNothing();
 
+    event.waitUntil(import("~~/server/utils/external/slack")
+        .then(slack => slack.joinSlackChannel([identity.slack_id]))
+        .then(outcomes => {
+            if (!outcomes.added && !outcomes.already_in_channel) throw new Error(JSON.stringify(outcomes));
+        })
+        .catch(err => console.error(`[slack] couldn't add ${identity.slack_id} to the channel:`, err?.message ?? err)));
+
     return sendRedirect(event, '/');
 }
