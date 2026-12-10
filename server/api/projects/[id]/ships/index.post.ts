@@ -52,7 +52,7 @@ export default defineEventHandler(async event => {
         !project.icon && "icon",
         !project.banner && "banner",
         !project.repository && "repository",
-        !project.demo && "demo",
+        project.type === "software" && !project.demo && "demo",
         project.hackatimeProjects.length === 0 && "hackatime projects",
     ].filter(Boolean);
     if (missing.length) throw createError({

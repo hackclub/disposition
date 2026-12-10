@@ -26,7 +26,7 @@ const autoChecks = computed(() => {
         { label: "Your project has an icon", ok: !!p?.icon },
         { label: "Your project has a description", ok: !!p?.description.trim() },
         { label: "Your project has a repository URL", ok: !!p?.repository },
-        { label: "Your project has a demo URL", ok: !!p?.demo },
+        ...(p?.type === 'hardware' ? [] : [{ label: "Your project has a demo URL", ok: !!p?.demo }]),
         { label: "Your project has linked Hackatime projects", ok: (p?.hackatimeProjects?.length ?? 0) > 0 },
         { label: "You don't already have a ship waiting for review", ok: !pending },
     ]
@@ -37,7 +37,9 @@ const manualChecks = [
     "My project's README is not AI generated and covers all of the README requirements in the shipping rules",
     "My project's code is less than 30% AI generated",
     "My project is complete and presentable to the public",
-    "The demo URL is up and works for someone who isn't me",
+    project.value?.type === 'hardware'
+        ? "My repository has everything needed to build my project (BOM, schematics/PCB files, CAD files, firmware)"
+        : "The demo URL is up and works for someone who isn't me",
     "The repository URL is correct and the repository is public",
     "My devlogs and ship description are written by me, not by AI",
 ]
@@ -237,7 +239,8 @@ function back() {
                             <h3>Your README.md must be written by you</h3>
                             <ul>
                                 <li>No AI-generated readme's!!! No matter in what capacity. Any AI in your readme is BAD!!</li>
-                                <li>It has to explain what your project is, how to use or run it, and link to the demo.</li>
+                                <li v-if="project.type === 'hardware'">It has to explain what your project is, how to build it, and show photos or renders of it.</li>
+                                <li v-else>It has to explain what your project is, how to use or run it, and link to the demo.</li>
                             </ul>
                         </section>
 
@@ -261,7 +264,8 @@ function back() {
                         <section>
                             <h3>Your project must be finished</h3>
                             <ul>
-                                <li>It has to be complete and presentable to the public, with a working demo and a public repository.</li>
+                                <li v-if="project.type === 'hardware'">It has to be complete and presentable to the public, with all of its design files in a public repository.</li>
+                                <li v-else>It has to be complete and presentable to the public, with a working demo and a public repository.</li>
                             </ul>
                         </section>
 

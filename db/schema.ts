@@ -44,6 +44,11 @@ export const users = pgTable("users", {
 		unique("users_username_unique").on(table.username)
 	]);
 
+export const projectType = pgEnum("project_type", [
+	"software",
+	"hardware"
+])
+
 export const shipStatus = pgEnum("ship_status", [
 	"idle",
 	"claimed",
@@ -56,6 +61,7 @@ export const projects = pgTable("projects", {
 	author: varchar({ length: 16 }).notNull().references(() => users.hcaId),
 	title: text().notNull(),
 	description: text().notNull(),
+	type: projectType().notNull().default("software"),
 	badges: projectBadge().array().default([]),
 
 	hackatimeProjects: text("hackatime_projects").array().notNull().default([]),

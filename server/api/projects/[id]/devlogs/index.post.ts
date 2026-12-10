@@ -22,6 +22,11 @@ export default defineEventHandler(async event => {
         data: z.flattenError(parsed.error)
     })
 
+    if (!parsed.data.attachments.some(file => file.size > 0)) throw createError({
+        statusCode: 400,
+        message: "Devlogs need at least one attachment"
+    })
+
     const [project] = await db.select().from(projects).where(and(eq(projects.id, id), isNull(projects.deletedAt)));
     if (!project) throw createError({
         statusCode: 404,
@@ -34,7 +39,7 @@ export default defineEventHandler(async event => {
     })
 
     // upload last, after everything that can reject the devlog, so we don't leave orphaned blobs
-    const attachments = await uploadAttachments(parsed.data.attachments ?? [], "devlogs");
+    const attachments = await uploadAttachments(parsed.data.attachments, "devlogs");
 
     const devlog: typeof devlogs.$inferInsert = {
         project: id,

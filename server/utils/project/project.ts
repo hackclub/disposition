@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { desc, eq, getTableColumns, and, gt, isNull } from "drizzle-orm";
-import { projects, ships, users, devlogs, projectBadge } from "~~/db/schema";
+import { projects, ships, users, devlogs, projectBadge, projectType } from "~~/db/schema";
 
 function getPublicProjectColumns() {
     const { deletedAt, hackatimeProjects, ...publicProjectColumns } = getTableColumns(projects);
@@ -25,6 +25,7 @@ const optionalLink = z.string().trim()
 export const ProjectPostBody = z.object({
     title: z.string().min(1),
     description: z.string().min(1),
+    type: z.enum(projectType.enumValues).default("software"),
 
     // banner: z.instanceof(File).optional(),
     // icon: z.instanceof(File).optional(),

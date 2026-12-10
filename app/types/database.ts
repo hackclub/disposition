@@ -153,6 +153,7 @@ export type ServerProject = {
 
     title: string,
     description: string,
+    type: "software" | "hardware",
     devlogs: Devlog[],
     ships: Ship[],
 
@@ -280,6 +281,7 @@ export type AdminProjectRow = {
     author: { hcaId: string, slackId: string, username: string },
     title: string,
     description: string,
+    type: "software" | "hardware",
     hackatimeProjects: string[],
     icon: string | null,
     banner: string | null,
