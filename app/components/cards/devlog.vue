@@ -36,13 +36,12 @@ watch(() => [props.devlog.description, props.trimDescription, expanded.value] as
 }, { immediate: true });
 
 function open() {
-    manager.open('devlog', { projectId: props.devlog.project.id, id: props.devlog.id });
-}
-
-// TODO: scroll the project viewer to this devlog when it exists
-function more() {
     if (props.seeMore === 'expand') expanded.value = true;
     else manager.open('project', { id: props.devlog.project.id });
+}
+
+function more() {
+    manager.open('devlog', { projectId: props.devlog.project.id, id: props.devlog.id });
 }
 </script>
 

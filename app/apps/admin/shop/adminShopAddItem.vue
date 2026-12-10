@@ -3,10 +3,11 @@ import type { WindowInstance } from '~/types/window';
 import { useForm } from "vee-validate";
 import { toTypedSchema } from '@vee-validate/zod'
 import * as z from "zod";
-import Item from '~~/app/apps/shop/item.vue';
+import type { Request } from '~/types/database';
 
 const manager = useWindowManager();
-const props = defineProps<{ instance: WindowInstance }>()
+const props = defineProps<{ instance: WindowInstance, prefill?: Pick<Request, "artist" | "album" | "media"> }>()
+const emit = defineEmits<{ uploaded: [id: number] }>()
 const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
 
@@ -31,6 +32,7 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         staffPick: false,
         region: ["na", "sa", "eu", "af", "as", "oc"],
         urls: [""],
+        ...props.prefill,
     },
 });
 
@@ -89,6 +91,9 @@ const onSubmit = handleSubmit(async (values) => {
     try {
         const response = await $fetch("/api/shop/items", { method: "POST", body });
         await refreshNuxtData(["admin-shop-items", "shop-shelves"]);
+        emit("uploaded", response.id);
+        // embedded in a request window, which shows its own dialog
+        if (props.prefill) return;
         manager.messageBox("Success!", `Item id ${response.id} uploaded successfully!`, { info: true });
         manager.close(props.instance.id);
     } catch (e: any) {

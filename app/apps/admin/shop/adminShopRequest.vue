@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { WindowInstance } from '~/types/window';
 import type { RequestStatus, Request } from "~/types/database";
-import type { Item } from '~/types/database';
+import AdminShopAddItem from './adminShopAddItem.vue';
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
 const admin = await isAdmin();
@@ -28,38 +28,40 @@ async function save() {
     await refreshNuxtData(["admin-shop-requests", `admin-shop-request-${props.id}`, "requests"]);
     if (response.id) manager.close(props.instance.id);
 }
+
+function onUploaded(itemId: number) {
+    manager.dialogBox("Accept request?", `Item id ${itemId} uploaded successfully! Do you also want to accept the shop request?`, async (result: boolean) => {
+        if (!result) return;
+        form.status = "accepted";
+        await save();
+    }, { question: true });
+}
 </script>
 
 <template>
     <div class="content" v-if="admin && request">
-        <div class="fields">
-            <template v-if="request.media != 'other'">
-                <b>Artist</b>
-                <p>{{ request.artist }}</p>
-            </template>
+        <div class="lookup">
+            <fieldset class="fields">
+                <legend>Data to look up</legend>
+                <template v-if="request.media != 'other'">
+                    <b>Artist</b>
+                    <p>{{ request.artist }}</p>
+                </template>
 
-            <template v-if="request.media == 'other'">
-                <b>Item Name</b>
+                <b>{{ request.media == 'other' ? 'Item Name' : 'Album' }}</b>
                 <p>{{ request.album }}</p>
-            </template>
-            <template v-else>
-                <b>Album</b>
-                <p>{{ request.album }}</p>
-            </template>
 
-            <b>Media</b>
-            <p>{{ request.media }}</p>
+                <b>Media</b>
+                <p>{{ request.media }}</p>
 
-            <b>Timestamp</b>
-            <p>{{ new Date(request.timestamp).getDate() }}/{{ new Date(request.timestamp).getMonth() }}/{{ new
-                Date(request.timestamp).getFullYear() }}</p>
+                <b>Requested</b>
+                <p>{{ new Date(request.timestamp).toLocaleDateString() }}</p>
 
-            <template v-if="request.message">
-                <b>User Message</b>
-                <p>{{ request.message }}</p>
-            </template>
-        </div>
-        <div class="vertical">
+                <template v-if="request.message">
+                    <b>User Message</b>
+                    <p>{{ request.message }}</p>
+                </template>
+            </fieldset>
             <div class="vertical">
                 <button @click="manager.open('profile', { id: request.user })">Open Profile</button>
 
@@ -70,10 +72,14 @@ async function save() {
                     <option value="accepted">Accepted</option>
                     <option value="rejected">Rejected</option>
                 </select>
-            </div>
 
-            <button @click="save">Save</button>
+                <button @click="save">Save</button>
+            </div>
         </div>
+
+        <AdminShopAddItem :instance="instance"
+            :prefill="{ artist: request.artist, album: request.album, media: request.media }"
+            @uploaded="onUploaded" />
     </div>
     <div v-else>
         Sorry, not admin :(
@@ -83,10 +89,16 @@ async function save() {
 <style scoped>
 .content {
     display: flex;
+    flex-direction: column;
+}
+
+.lookup {
+    display: flex;
     flex-direction: row;
     justify-content: space-between;
+    gap: 10px;
 
-    padding: 10px;
+    padding: 10px 10px 0 10px;
 }
 
 .vertical {
@@ -102,10 +114,14 @@ async function save() {
 
     p {
         margin: 0;
+        user-select: text;
     }
 
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 10px;
+    row-gap: 3px;
+    flex: 1;
+    margin: 0;
 }
 </style>

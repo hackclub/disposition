@@ -31,7 +31,7 @@ const { attachments, add: addAttachments, remove: removeAttachment } = useLocalA
 const previewing = ref(false)
 const submitting = ref(false)
 
-const canSave = computed(() => !!project.value && !!text.value.trim() && !submitting.value)
+const canSave = computed(() => !!project.value && !!text.value.trim() && attachments.value.length > 0 && !submitting.value)
 
 // shaped like a feed devlog so the preview is the exact card everyone else will see
 const previewDevlog = computed<Omit<FeedDevlog, 'type' | 'attachments'> & { attachments: LocalAttachment[] }>(() => ({
@@ -120,7 +120,7 @@ async function save() {
                 <AttachmentPicker
                     :attachments="attachments"
                     :tile-size="56"
-                    empty-label="Add photos or videos to your devlog"
+                    empty-label="Add at least one photo or video to your devlog"
                     @add="addAttachments"
                     @remove="removeAttachment"
                 />

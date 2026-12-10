@@ -41,8 +41,9 @@ export async function sendShip(ship: typeof ships.$inferSelect) {
             slack_id: author.slackId
         },
 
+        track: project.type,
         repo_url: project.repository,
-        demo_url: project.demo,
+        demo_url: project.demo || undefined,
         thumbnail_url: `${config.public.baseUrl}/images/${ship.attachments[0]}`,
         hackatime_projects: ship.hackatimeProjects,
         evidence: ["commits", "elapsed"],
