@@ -1,6 +1,8 @@
 import { users } from "~~/db/schema";
 
 export default defineNitroPlugin(async () => {
+    if (import.meta.prerender) return;
+
     const user: typeof users.$inferInsert = {
         hcaId: "system",
         email: "system@disposition.invalid",
