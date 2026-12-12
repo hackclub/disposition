@@ -13,7 +13,7 @@ export const publicDevlogColumns = getPublicDevlogColumns();
 export const DevlogPostBody = z.object({
     title: z.string().trim().min(1),
     description: z.string().trim().min(1),
-    attachments: z.instanceof(File).array().optional()
+    attachments: z.instanceof(File).array()
 })
 
 export const DevlogPatchBody = z.object({

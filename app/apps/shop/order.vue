@@ -34,6 +34,7 @@ async function save() {
             </div>
             <div class="vertical fields">
                 <p><b>Price: </b>{{ order.item.price }}</p>
+                <p v-if="order.quantity > 1"><b>Quantity: </b>{{ order.quantity }}</p>
                 <p class="streamer-sensitive"><b>Shipping address: </b>{{ order.shippingAddress.line1 }}, {{ order.shippingAddress.line2 ? order.shippingAddress.line2 + "," : "" }} {{
                     order.shippingAddress.city }}, {{ order.shippingAddress.state }}, {{ order.shippingAddress.country }}, {{
                         order.shippingAddress.postalCode }}</p>

@@ -79,7 +79,8 @@ const overlayWindow = computed(() => fullscreenWindow.value ?? wallpaperWindow.v
 const displayedWindows = computed(() =>
     windows.value.filter((w) => fullscreenWindow.value
         ? w.fullscreen
-        : (!wallpaperWindow.value || w.wallpaper))
+        // message and dialog boxes opened from a wallpaper window still need to show up
+        : (!wallpaperWindow.value || w.wallpaper || w.appId === "message_box" || w.appId === "dialog_box"))
 );
 
 const wallpaper = computed(() =>

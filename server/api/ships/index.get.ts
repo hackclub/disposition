@@ -2,13 +2,11 @@ import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import * as z from "zod";
 import { projects, ships, users } from "~~/db/schema";
 
-// admin list of every ship (or one user's with ?user=<hcaId>)
 export default defineEventHandler(async event => {
     await requireAdmin(event);
     const { user, status, withdrawn } = await getValidatedQuery(event, z.object({
         user: z.string().optional(),
         status: z.enum(["idle", "claimed", "accepted", "rejected"]).optional(),
-        // "only" = just withdrawn ships, "include" = everything, default hides them
         withdrawn: z.enum(["include", "only"]).optional(),
     }).parse);
 

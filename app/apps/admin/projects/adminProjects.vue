@@ -51,6 +51,7 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                                 <tr>
                                     <th>ID</th>
                                     <th>Title</th>
+                                    <th>Type</th>
                                     <th>Author</th>
                                     <th>Badges</th>
                                     <th>Deleted</th>
@@ -61,6 +62,7 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                                 <tr v-for="project in projects" :key="project.id">
                                     <td><a @click="manager.open('project', { id: project.id })">{{ project.id }}</a></td>
                                     <td>{{ project.title }}</td>
+                                    <td>{{ project.type }}</td>
                                     <td><a @click="manager.open('profile', { id: project.author.hcaId })">@{{ project.author.username }}</a></td>
                                     <td>{{ sortBadges(project.badges).map(badge => PROJECT_BADGES[badge].label).join(", ") }}</td>
                                     <td>{{ project.deletedAt ? formatTimestamp(project.deletedAt) : "" }}</td>

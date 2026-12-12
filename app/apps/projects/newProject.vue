@@ -20,15 +20,17 @@ const projectForm = useForm({
     validationSchema: toTypedSchema(z.object({
         title: z.string().min(1, "Please enter a title"),
         description: z.string().min(1, "Please enter a description"),
+        type: z.enum(["software", "hardware"]),
 
         hackatimeProjects: z.array(z.string()).optional(),
         repository: z.string().optional()
     })),
-    initialValues: {},
+    initialValues: { type: "software" },
 });
 
 const [titleModel] = projectForm.defineField("title");
 const [descriptionModel] = projectForm.defineField("description");
+const [typeModel] = projectForm.defineField("type");
 const [hackatimeProjectsModel] = projectForm.defineField("hackatimeProjects");
 const [repositoryModel] = projectForm.defineField("repository");
 
@@ -65,6 +67,7 @@ const submit = projectForm.handleSubmit(async values => {
     const body = new FormData();
     body.append("title", values.title);
     body.append("description", values.description);
+    body.append("type", values.type);
     if (values.repository) body.append("repository", values.repository);
     for (const project of values.hackatimeProjects ?? []) body.append("hackatimeProjects", project);
 
@@ -152,6 +155,14 @@ function advance(p: number) {
                         <textarea class="basic-details-textarea" name="description" v-model="descriptionModel"
                             placeholder="I'm building a really awesome..."></textarea>
                     </span>
+
+                    <span>
+                        <label for="type">What kind of project is it? (you can't change this later!)</label>
+                        <select name="type" v-model="typeModel">
+                            <option value="software">Software</option>
+                            <option value="hardware">Hardware</option>
+                        </select>
+                    </span>
                 </div>
             </div>
         </div>
@@ -171,6 +182,10 @@ function advance(p: number) {
             <div class="page">
                 <h2 class="title">Other (important) details</h2>
                 <p>Every field in here is optional, however they are mandatory when you ship your project. You can add/edit these later!</p>
+                <p v-if="typeModel === 'hardware'">
+                    Hardware time is tracked by recording timelapses with <a class="link" href="https://lapse.hackclub.com" target="_blank">Lapse</a>.
+                    Link the Hackatime project your timelapses go into below.
+                </p>
 
                 <div class="form">
                     <span>

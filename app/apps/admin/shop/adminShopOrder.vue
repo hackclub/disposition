@@ -56,6 +56,9 @@ async function save() {
                 <label>Price:</label>
                 <p>{{ order.item.price }}</p>
 
+                <label>Quantity:</label>
+                <p>{{ order.quantity }}</p>
+
                 <button @click="manager.open('profile', { id: order.user.hcaId })">Open User Profile</button>
 
                 <label>Shipping address:</label>

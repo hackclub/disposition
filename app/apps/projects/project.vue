@@ -40,7 +40,7 @@ function link(url: string) {
                                 :src="PROJECT_BADGES[badge].icon" :alt="PROJECT_BADGES[badge].label"
                                 :title="`${PROJECT_BADGES[badge].label}: ${PROJECT_BADGES[badge].description}`"></h2>
                         <p>By <a class="author-link" @click="manager.open('profile', { id: project.author.hcaId })">@{{
-                            project.author.username }}</a></p>
+                            project.author.username }}</a><template v-if="project.type === 'hardware'"> · Hardware project</template></p>
                     </div>
                 </div>
             </div>
@@ -66,6 +66,7 @@ function link(url: string) {
 
             <div v-if="isAuthor" class="actions">
                 <button @click="manager.open('new_devlog', { id: project.id })">Add devlog</button>
+                <button v-if="project.type === 'hardware'" @click="link('https://lapse.hackclub.com')">Record a timelapse</button>
                 <button @click="manager.open('ship', { id: project.id })">Ship</button>
             </div>
 

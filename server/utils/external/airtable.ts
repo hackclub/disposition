@@ -65,7 +65,7 @@ export async function upsertShipRecord(shipId: number) {
         const fields: Record<string, unknown> = {
             "Disposition Ship ID": String(ship.id),
             "Code URL": project.repository,
-            "Playable URL": project.demo,
+            "Playable URL": project.demo ?? project.repository,
             "First Name": author.legalFirstName ?? address?.firstName ?? author.firstName,
             "Last Name": author.legalLastName ?? address?.lastName ?? author.lastName,
             "Email": author.email,

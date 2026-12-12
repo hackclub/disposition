@@ -44,6 +44,11 @@ export const users = pgTable("users", {
 		unique("users_username_unique").on(table.username)
 	]);
 
+export const projectType = pgEnum("project_type", [
+	"software",
+	"hardware"
+])
+
 export const shipStatus = pgEnum("ship_status", [
 	"idle",
 	"claimed",
@@ -56,6 +61,7 @@ export const projects = pgTable("projects", {
 	author: varchar({ length: 16 }).notNull().references(() => users.hcaId),
 	title: text().notNull(),
 	description: text().notNull(),
+	type: projectType().notNull().default("software"),
 	badges: projectBadge().array().default([]),
 
 	hackatimeProjects: text("hackatime_projects").array().notNull().default([]),
@@ -96,7 +102,7 @@ export const ships = pgTable("ships", {
 
 	update: boolean().notNull().default(false),
 	updateDeclaration: text("update_declaration"),
-	// ari's `review` object, as sent with the last decision
+
 	review: jsonb().$type<{
 		approved_seconds?: number,
 		note_to_maker?: string,
@@ -270,6 +276,7 @@ export const shopItems = pgTable("shop_items", {
 	image: text().notNull(),
 	description: text().notNull(),
 	media: shopItemMedia().notNull(),
+	maxQuantity: integer("max_quantity").default(1).notNull(),
 	urls: text().array().notNull(),
 	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	price: integer().notNull(),
@@ -281,6 +288,7 @@ export const shopOrders = pgTable("shop_orders", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity(),
 	user: varchar({ length: 16 }).notNull().references(() => users.hcaId),
 	item: integer().notNull().references(() => shopItems.id),
+	quantity: integer().notNull().default(1),
 	status: shopOrderStatus().default('idle').notNull(),
 	message: text(),
 

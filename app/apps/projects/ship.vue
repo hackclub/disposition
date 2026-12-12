@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import type { ServerProject } from '~/types/database'
+import type { PrivateUser, ServerProject } from '~/types/database'
 import type { WindowInstance } from '~/types/window'
 import onb1 from '~/assets/misc/onboard1.png'
 import onb2 from '~/assets/misc/onboard2.png'
@@ -26,7 +26,7 @@ const autoChecks = computed(() => {
         { label: "Your project has an icon", ok: !!p?.icon },
         { label: "Your project has a description", ok: !!p?.description.trim() },
         { label: "Your project has a repository URL", ok: !!p?.repository },
-        { label: "Your project has a demo URL", ok: !!p?.demo },
+        ...(p?.type === 'hardware' ? [] : [{ label: "Your project has a demo URL", ok: !!p?.demo }]),
         { label: "Your project has linked Hackatime projects", ok: (p?.hackatimeProjects?.length ?? 0) > 0 },
         { label: "You don't already have a ship waiting for review", ok: !pending },
     ]
@@ -37,7 +37,9 @@ const manualChecks = [
     "My project's README is not AI generated and covers all of the README requirements in the shipping rules",
     "My project's code is less than 30% AI generated",
     "My project is complete and presentable to the public",
-    "The demo URL is up and works for someone who isn't me",
+    project.value?.type === 'hardware'
+        ? "My repository has everything needed to build my project (BOM, schematics/PCB files, CAD files, firmware)"
+        : "The demo URL is up and works for someone who isn't me",
     "The repository URL is correct and the repository is public",
     "My devlogs and ship description are written by me, not by AI",
 ]
@@ -96,8 +98,12 @@ async function submit() {
     }
 }
 
+// the session cookie doesn't have any of this, so ask the db
+const checkingUser = ref(false)
+
 const canAdvance = computed(() => {
     switch (page.value) {
+        case 1: return !checkingUser.value
         case 2: return rulesRead.value
         case 3: return autoChecksPass.value && manualChecksPass.value
         case 4: return detailsValid.value
@@ -106,8 +112,39 @@ const canAdvance = computed(() => {
     }
 })
 
-function next() {
+async function next() {
     if (!canAdvance.value) return
+
+    // same requirements the ship endpoint checks
+    if (page.value === 1) {
+        checkingUser.value = true
+        try {
+            const user = await $fetch<PrivateUser>('/api/user')
+            if (!user.onboardedAt) return manager.dialogBox(
+                'Finish onboarding',
+                "To ship a project you need to finish onboarding first. Do it now?",
+                (yes: boolean) => {
+                    manager.close(props.instance.id)
+                    if (yes) manager.open('onboarding')
+                },
+                { question: true }
+            )
+            if (!user.addresses?.length || !user.birthday) return manager.dialogBox(
+                'Sensitive info needed',
+                'To ship a project you need to authorize Disposition to access sensitive info (your address and birthday). Do it now?',
+                (yes: boolean) => {
+                    if (yes) navigateTo('/oauth-sensitive', { external: true })
+                    else manager.close(props.instance.id)
+                },
+                { question: true }
+            )
+        } catch (error: any) {
+            return manager.messageBox('Error!', error?.data?.message ?? error?.message ?? 'Unknown error', { error: true })
+        } finally {
+            checkingUser.value = false
+        }
+    }
+
     if (page.value === 5) submit()
     else page.value++
 }
@@ -177,10 +214,33 @@ function back() {
                         </section>
 
                         <section>
+                            <h3>Art time: up to 30%</h3>
+                            <ul>
+                                <li>
+                                    A maximum of 30% of the time logged on your project can be art time. If there's more,
+                                    your hours get deflated until art is 30% of the total.
+                                </li>
+                                <li>
+                                    Art time is making things in creative tools without writing code: making music in a DAW
+                                    (FL Studio, Ableton, Logic, GarageBand...), drawing in drawing apps (Krita, Procreate,
+                                    Photoshop, Aseprite...) and stuff like that.
+                                </li>
+                                <li>
+                                    Making music with code (Strudel, Sonic Pi, TidalCycles...) is code, not art time.
+                                </li>
+                                <li>
+                                    For example: 7h of code and 6h of art only counts as 10h, because art can only be 3h
+                                    of it.
+                                </li>
+                            </ul>
+                        </section>
+
+                        <section>
                             <h3>Your README.md must be written by you</h3>
                             <ul>
                                 <li>No AI-generated readme's!!! No matter in what capacity. Any AI in your readme is BAD!!</li>
-                                <li>It has to explain what your project is, how to use or run it, and link to the demo.</li>
+                                <li v-if="project.type === 'hardware'">It has to explain what your project is, how to build it, and show photos or renders of it.</li>
+                                <li v-else>It has to explain what your project is, how to use or run it, and link to the demo.</li>
                             </ul>
                         </section>
 
@@ -204,7 +264,8 @@ function back() {
                         <section>
                             <h3>Your project must be finished</h3>
                             <ul>
-                                <li>It has to be complete and presentable to the public, with a working demo and a public repository.</li>
+                                <li v-if="project.type === 'hardware'">It has to be complete and presentable to the public, with all of its design files in a public repository.</li>
+                                <li v-else>It has to be complete and presentable to the public, with a working demo and a public repository.</li>
                             </ul>
                         </section>
 

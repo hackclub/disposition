@@ -47,6 +47,9 @@ async function saveBadges() {
                 <label>Title:</label>
                 <p>{{ project.title }}</p>
 
+                <label>Type:</label>
+                <p>{{ project.type }}</p>
+
                 <label>Author:</label>
                 <p>@{{ project.author.username }} ({{ project.author.hcaId }})</p>
 

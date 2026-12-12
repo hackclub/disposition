@@ -6,6 +6,7 @@ const { internalMessage, ...publicOrderColumns } = getTableColumns(shopOrders);
 
 const OrderPostBody = z.object({
     item: z.coerce.number().int().positive(),
+    quantity: z.coerce.number().int().positive().default(1),
     message: z.string().max(2048).optional(),
     address: z.string().min(1).max(12),
 })

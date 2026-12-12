@@ -22,6 +22,7 @@ export default defineEventHandler(async event => {
     const project: typeof projects.$inferInsert = {
         title: parsed.data.title,
         description: parsed.data.description,
+        type: parsed.data.type,
         author: session.user.id,
         repository: parsed.data.repository || undefined,
         hackatimeProjects: parsed.data.hackatimeProjects,

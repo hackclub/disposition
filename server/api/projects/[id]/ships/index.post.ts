@@ -52,7 +52,7 @@ export default defineEventHandler(async event => {
         !project.icon && "icon",
         !project.banner && "banner",
         !project.repository && "repository",
-        !project.demo && "demo",
+        project.type === "software" && !project.demo && "demo",
         project.hackatimeProjects.length === 0 && "hackatime projects",
     ].filter(Boolean);
     if (missing.length) throw createError({
@@ -80,9 +80,9 @@ export default defineEventHandler(async event => {
         message: "An error occoured while getting the time since your last ship. Please try again"
     })
 
-    if (seconds < 3600) throw createError({
+    if (seconds < 900) throw createError({
         statusCode: 400,
-        message: "Must have atleast 1 hour logged before shipping"
+        message: "Must have atleast 15 minutes logged before shipping"
     })
     
     const attachments = await uploadAttachments(parsed.data.attachments, "ships");

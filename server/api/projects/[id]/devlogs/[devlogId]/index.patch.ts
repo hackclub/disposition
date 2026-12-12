@@ -36,6 +36,11 @@ export default defineEventHandler(async event => {
         message: "Nothing to update"
     })
 
+    if (files && !files.some(file => file.size > 0)) throw createError({
+        statusCode: 400,
+        message: "Devlogs need at least one attachment"
+    })
+
     const attachments = files ? await uploadAttachments(files, "devlogs") : undefined;
 
     try {
