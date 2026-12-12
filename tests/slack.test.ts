@@ -90,3 +90,15 @@ test("shop changes post the album, price and cover to the shop channel", async (
     assert.equal(deleted!.text, "Removed from the shop: Blonde, 40");
     assert.equal(deleted!.section.accessory, undefined);
 });
+
+test("an edit lists only what changed, and an edit that changed nothing posts nothing", async () => {
+    posts.length = 0;
+    const before = { id: 7, album: "Blonde", artist: "Frank Ocean", genre: null, price: 40, image: "images/old.png", maxQuantity: 1, media: "vinyl", region: ["na", "eu"], description: "orange", urls: ["https://a.test"] };
+
+    await sendShopUpdate("updated", { ...before, artist: "Frank Ocean", genre: "", price: 100, image: "images/new.png", description: "orange!" }, before);
+    await sendShopUpdate("updated", { ...before, genre: "" }, before);
+
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0]!.text, "Updated in the shop: Blonde by Frank Ocean (Price: 40 → 100, Description edited, New cover)");
+    assert.equal(JSON.parse(posts[0]!.blocks!)[0].text.text, "Updated in the shop\n*Blonde by Frank Ocean*\n• Price: 40 → 100\n• Description edited\n• New cover");
+});

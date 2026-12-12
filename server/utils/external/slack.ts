@@ -77,13 +77,44 @@ export async function joinSlackChannel(slackIds: string[]) {
     return outcomes;
 }
 
-export async function sendShopUpdate(action: "added" | "updated" | "deleted", item: { id: number; album: string; artist?: string | null; price: number; image: string }) {
+type ShopItem = {
+    id: number;
+    album: string;
+    artist?: string | null;
+    genre?: string | null;
+    price: number;
+    image: string;
+    maxQuantity?: number;
+    media?: string;
+    region?: string[];
+    description?: string;
+    urls?: string[];
+};
+
+const shopFields = { album: "Album", artist: "Artist", genre: "Genre", price: "Price", maxQuantity: "Max quantity", media: "Format", region: "Regions" } as const;
+const shown = (value: unknown) => (Array.isArray(value) ? value.join(", ") : String(value ?? "")) || "none";
+
+function shopChanges(before: ShopItem, after: ShopItem) {
+    const changes = (Object.keys(shopFields) as (keyof typeof shopFields)[])
+        .filter(key => shown(before[key]) !== shown(after[key]))
+        .map(key => `${shopFields[key]}: ${shown(before[key])} → ${shown(after[key])}`);
+    if (shown(before.description) !== shown(after.description)) changes.push("Description edited");
+    if (shown(before.urls) !== shown(after.urls)) changes.push("Links edited");
+    if (before.image !== after.image) changes.push("New cover");
+    return changes;
+}
+
+export async function sendShopUpdate(action: "added" | "updated" | "deleted", item: ShopItem, before?: ShopItem) {
     const channel = config.slack.shopChannel;
     if (!channel) return;
 
+    const changes = before ? shopChanges(before, item) : [];
+    if (before && !changes.length) return;
+
     const heading = { added: "New in the shop", updated: "Updated in the shop", deleted: "Removed from the shop" }[action];
     const name = item.artist ? `${item.album} by ${item.artist}` : item.album;
-    const text = `${heading}: ${name}, ${item.price}`;
+    const text = changes.length ? `${heading}: ${name} (${changes.join(", ")})` : `${heading}: ${name}, ${item.price}`;
+    const details = changes.length ? changes.map(change => `• ${change}`).join("\n") : `Price: ${item.price}`;
     const image = action !== "deleted" && { type: "image" as const, image_url: `${config.public.baseUrl}/images/${item.image}`, alt_text: name };
 
     await slackBot.client.chat.postMessage({
@@ -91,7 +122,7 @@ export async function sendShopUpdate(action: "added" | "updated" | "deleted", it
         text,
         blocks: [{
             type: "section",
-            text: { type: "mrkdwn", text: `${heading}\n*${name}*\nPrice: ${item.price}` },
+            text: { type: "mrkdwn", text: `${heading}\n*${name}*\n${details}` },
             ...(image && { accessory: image }),
         }],
     }).catch(err => console.error(`[shop ${item.id}] slack update failed`, err?.data?.error ?? err));

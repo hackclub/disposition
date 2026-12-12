@@ -64,6 +64,6 @@ export default defineEventHandler(async event => {
     }
 
     if (newImage) await blob.del(existing.image).catch(console.error)
-    event.waitUntil(sendShopUpdate("updated", { ...existing, ...setData, ...(newImage && { image: newImage.pathname }) }))
+    event.waitUntil(sendShopUpdate("updated", { ...existing, ...setData, ...(urls && { urls }), ...(newImage && { image: newImage.pathname }) }, existing))
     return { id }
 })
