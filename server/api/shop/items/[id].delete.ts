@@ -2,6 +2,7 @@ import { requireAdmin } from "~~/server/utils/requireAdmin"
 import * as z from "zod";
 import { shopItems } from "~~/db/schema";
 import { eq } from "drizzle-orm";
+import { sendShopUpdate } from "~~/server/utils/external/slack";
 
 export default defineEventHandler(async event => {
     await requireAdmin(event);
@@ -21,5 +22,6 @@ export default defineEventHandler(async event => {
 
     await db.delete(shopItems).where(eq(shopItems.id, id));
     await blob.del(item.image).catch(console.error);
+    event.waitUntil(sendShopUpdate("deleted", item));
     sendNoContent(event);
 })
