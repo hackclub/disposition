@@ -1,7 +1,7 @@
 import { requireAdmin } from "~~/server/utils/requireAdmin"
 import * as z from "zod";
 import { shopItems } from "~~/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { BlobObject } from "@nuxthub/core/blob";
 import { ItemPostBody, validateImage } from "~~/server/utils/shop/item";
 
@@ -48,13 +48,14 @@ export default defineEventHandler(async event => {
         });
     }
 
-    const { image, urls, ...setData } = parsed.data
+    const { image, urls, staffPick, ...setData } = parsed.data
     try {
         await db.update(shopItems)
             .set({
                 ...setData,
                 ...(newImage && { image: newImage.pathname }),
                 ...(urls && { urls }),
+                ...(staffPick !== undefined && { staffPickAt: staffPick ? (existing.staffPickAt ?? sql`now()`) : null }),
             })
             .where(eq(shopItems.id, id))
     } catch (err) {
