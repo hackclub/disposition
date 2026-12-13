@@ -99,6 +99,7 @@ export default defineEventHandler(async event => {
     log(`${payload.event} for project ${projectId}, applying to its latest ship #${ship.id} (${ship.status})`);
 
     const approved = payload.event === "review.approved";
+    const changesRequested = payload.event === "review.changes";
     const note = payload.review?.note_to_maker || null;
     const approvedSeconds = approved ? payload.review?.approved_seconds ?? 0 : 0;
 
@@ -107,23 +108,24 @@ export default defineEventHandler(async event => {
     let statusChanged = false;
     let updated = false;
     let delta = 0;
-    if (ship.status !== status || (status !== "idle" && payload.review && !isDeepStrictEqual(ship.review, payload.review))) {
+    if (ship.status !== status || ship.changesRequested !== changesRequested || (status !== "idle" && payload.review && !isDeepStrictEqual(ship.review, payload.review))) {
         const [project] = await db.select({ badges: projects.badges }).from(projects).where(eq(projects.id, ship.project));
         const platinum = !!project?.badges?.includes("platinum");
 
         ({ statusChanged, updated, delta } = await db.transaction(async tx => {
             // lock the ship so ari retrying at the same time can't pay out twice
-            const [locked] = await tx.select({ status: ships.status, review: ships.review, overrideSeconds: ships.overrideSeconds })
+            const [locked] = await tx.select({ status: ships.status, review: ships.review, overrideSeconds: ships.overrideSeconds, changesRequested: ships.changesRequested })
                 .from(ships)
                 .where(eq(ships.id, ship.id))
                 .for("update");
             if (!locked) return { statusChanged: false, updated: false, delta: 0 };
             const statusChanged = locked.status !== status;
-            if (!statusChanged && isDeepStrictEqual(locked.review, payload.review)) return { statusChanged, updated: false, delta: 0 };
+            if (!statusChanged && locked.changesRequested === changesRequested && isDeepStrictEqual(locked.review, payload.review)) return { statusChanged, updated: false, delta: 0 };
 
             await tx.update(ships).set({
                 status,
                 statusMessage: status === "idle" ? null : note,
+                changesRequested,
                 overrideSeconds: approved ? approvedSeconds : null,
                 overrideReason: approved ? payload.review?.justification?.deflation_reason ?? null : null,
                 review: payload.review ?? null,

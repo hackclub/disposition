@@ -90,6 +90,7 @@ export const ships = pgTable("ships", {
 
 	status: shipStatus().notNull().default("idle"),
 	statusMessage: text("status_message"), // from reviewer to user
+	changesRequested: boolean("changes_requested").notNull().default(false), // rejected via ari's review.changes, lowers the next ship's minimum
 	reviewerNote: text("reviewer_note"), // from user to reviewers
 
 	overrideSeconds: integer("override_seconds"),
