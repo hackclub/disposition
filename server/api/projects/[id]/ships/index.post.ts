@@ -68,8 +68,8 @@ export default defineEventHandler(async event => {
     // fail fast on a bad file, before the ship checks below hit the database
     parsed.data.attachments.filter(file => file.size > 0).forEach(validateAttachment);
 
-    const [lastShip] = await db.select().from(ships).where(and(eq(ships.project, parsed.data.project), isNull(ships.withdrawnAt), eq(ships.status, "idle"))).orderBy(desc(ships.timestamp));
-    if(lastShip) throw createError({
+    const [lastShip] = await db.select().from(ships).where(and(eq(ships.project, parsed.data.project), isNull(ships.withdrawnAt))).orderBy(desc(ships.timestamp)).limit(1);
+    if(lastShip?.status === "idle") throw createError({
         statusCode: 409,
         message: "Cannot create another ship while your last one is still in queue."
     })
@@ -80,9 +80,13 @@ export default defineEventHandler(async event => {
         message: "An error occoured while getting the time since your last ship. Please try again"
     })
 
-    if (seconds < 900) throw createError({
+    // resubmitting after a reviewer asked for changes only needs 15 minutes, everything else needs an hour
+    const changesRequested = lastShip?.status === "rejected" && lastShip.changesRequested;
+    if (seconds < (changesRequested ? 900 : 3600)) throw createError({
         statusCode: 400,
-        message: "Must have atleast 15 minutes logged before shipping"
+        message: changesRequested
+            ? "Must have at least 15 minutes logged since your last ship before resubmitting"
+            : "Must have at least 1 hour logged since your last ship before shipping"
     })
     
     const attachments = await uploadAttachments(parsed.data.attachments, "ships");

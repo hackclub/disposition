@@ -1,0 +1,1 @@
+ALTER TABLE "ships" ADD COLUMN "changes_requested" boolean DEFAULT false NOT NULL;
