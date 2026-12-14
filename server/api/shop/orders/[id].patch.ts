@@ -1,10 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import * as z from "zod";
-import { shopItems, shopOrders } from "~~/db/schema";
+import { balanceEvents, shopItems, shopOrders, users } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { OrderAdminPatchBody, OrderPatchBody } from "~~/server/utils/shop/order";
 import { isAdmin } from "~~/server/utils/requireAdmin"
-import { queueRunway, syncRunwayOrder } from "~~/server/utils/external/runway";
+import { queueRunway, syncRunwayCurrency, syncRunwayOrder } from "~~/server/utils/external/runway";
 
 const orderStatusLabels: Record<string, string> = {
     idle: "Idle",
@@ -31,17 +31,54 @@ export default defineEventHandler(async event => {
         data: z.flattenError(parsed.error),
     });
     
-    const [existing] = await db.select().from(shopOrders)
+    const [order] = await db.select({ user: shopOrders.user }).from(shopOrders)
         .where(eq(shopOrders.id, id));
-    if (!existing) throw createError({ statusCode: 404, message: "Order not found" });
-    if (!admin && existing.user != session.user.id) throw createError({ statusCode: 403, message: "Forbidden from patching this order" })
-    if (!admin && parsed.data.status == "cancelled" && (existing.status == "claimed" || existing.status == "fulfilled")) throw createError({ statusCode: 409, message: "Cannot cancel a claimed or fulfilled order." });
+    if (!order) throw createError({ statusCode: 404, message: "Order not found" });
+    if (!admin && order.user != session.user.id) throw createError({ statusCode: 403, message: "Forbidden from patching this order" })
 
-    await db.update(shopOrders)
-        .set(parsed.data)
-        .where(eq(shopOrders.id, id));
+    const { existing, refunded } = await db.transaction(async tx => {
+        // same lock as checkout, so a cancel and a purchase can't race on the balance
+        await tx.select({ hcaId: users.hcaId }).from(users)
+            .where(eq(users.hcaId, order.user))
+            .for("update");
+        const [existing] = await tx.select().from(shopOrders)
+            .where(eq(shopOrders.id, id))
+            .for("update");
+        if (!existing) throw createError({ statusCode: 404, message: "Order not found" });
+        if (!admin && parsed.data.status == "cancelled" && existing.status != "idle") throw createError({ statusCode: 409, message: "Only idle orders can be cancelled." });
 
-    if (parsed.data.status && parsed.data.status !== existing.status) queueRunway(() => syncRunwayOrder(id, true));
+        if (Object.keys(parsed.data).length) await tx.update(shopOrders)
+            .set(parsed.data)
+            .where(eq(shopOrders.id, id));
+
+        if (!parsed.data.status || parsed.data.status === existing.status) return { existing, refunded: 0 };
+
+        // a cancelled order should net to 0 coins, any other status to what checkout charged (quantity included),
+        // so cancelling twice or un-cancelling never moves coins twice
+        const charged = `Shop order ${id} (automated)`;
+        const events = await tx.select({ description: balanceEvents.description, value: balanceEvents.value })
+            .from(balanceEvents)
+            .where(and(
+                eq(balanceEvents.user, existing.user),
+                eq(balanceEvents.author, "system"),
+                inArray(balanceEvents.description, [charged, `Shop order ${id} refunded (automated)`, `Shop order ${id} recharged (automated)`]),
+            ));
+        const target = parsed.data.status === "cancelled" ? 0 : events.find(e => e.description === charged)?.value ?? 0;
+        const delta = target - events.reduce((sum, e) => sum + e.value, 0);
+        if (delta) await tx.insert(balanceEvents).values({
+            user: existing.user,
+            value: delta,
+            description: `Shop order ${id} ${delta > 0 ? "refunded" : "recharged"} (automated)`,
+            author: "system",
+        });
+
+        return { existing, refunded: delta };
+    });
+
+    if (parsed.data.status && parsed.data.status !== existing.status) queueRunway(async () => {
+        await syncRunwayOrder(id, true);
+        if (refunded) await syncRunwayCurrency();
+    });
 
     if (admin) {
         const newStatus = "status" in parsed.data && parsed.data.status !== existing.status ? parsed.data.status : undefined;
@@ -56,6 +93,7 @@ export default defineEventHandler(async event => {
             if (item) lines.push(`📀 ${item.album} by ${item.artist}`);
             if (newStatus) lines.push(`ℹ️ Status: ${orderStatusLabels[newStatus] ?? newStatus}`);
             if (newTracking) lines.push(`🚚 Tracking: ${newTracking}`);
+            if (refunded) lines.push(refunded > 0 ? `🪙 Refunded ${refunded} coins` : `🪙 Charged ${-refunded} coins`);
 
             await sendNotification({
                 title: newStatus

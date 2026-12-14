@@ -19,7 +19,7 @@ const OrderAdminPatchBody = z.object({
 
 const OrderPatchBody = z.object({
     status: z.enum(["cancelled"]).optional(),
-    message: z.string(),
+    message: z.string().max(2048).optional(),
 })
 
 export { OrderPostBody, OrderAdminPatchBody, OrderPatchBody, publicOrderColumns }
