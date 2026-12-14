@@ -149,5 +149,8 @@ if (admin) info.value = await $fetch<RsvpStats>("/api/rsvps/stats");
 .content {
     display: flex;
     flex-direction: column;
+
+    height: 100%;
+    overflow-y: auto;
 }
 </style>

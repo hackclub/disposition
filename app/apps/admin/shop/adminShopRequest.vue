@@ -90,6 +90,9 @@ function onUploaded(itemId: number) {
 .content {
     display: flex;
     flex-direction: column;
+
+    height: 100%;
+    overflow-y: auto;
 }
 
 .lookup {
