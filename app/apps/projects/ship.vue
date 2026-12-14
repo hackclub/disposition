@@ -59,7 +59,7 @@ const { attachments, add: addAttachments, remove: removeAttachment } = useLocalA
 
 const detailErrors = computed(() => ({
     description: description.value.trim() ? '' : 'Please write a ship description',
-    attachments: attachments.value.length ? '' : 'Add at least 1 attachment',
+    attachments: attachments.value.some(a => !a.video) ? '' : 'Add at least 1 image of your project in action',
     aiDeclaration: !usedAi.value || aiDeclaration.value.trim() ? '' : 'Tell us how you used AI',
     updateDeclaration: !isUpdate.value || updateDeclaration.value.trim() ? '' : 'Tell us what changed since your last ship',
 }))
@@ -322,7 +322,8 @@ function back() {
                         </span>
 
                         <span>
-                            <label>Attachments (at least 1 screenshot or video)</label>
+                            <label>Attachments</label>
+                            <small class="attachment-hint">Include at least one image (a screenshot or photo) of your project in action. Videos are welcome too, on top of that.</small>
                             <AttachmentPicker :attachments="attachments" @add="addAttachments" @remove="removeAttachment" />
                             <small v-if="detailErrors.attachments" class="error">{{ detailErrors.attachments }}</small>
                         </span>
@@ -486,6 +487,10 @@ function back() {
 
 .error {
     color: #b00000;
+}
+
+.attachment-hint {
+    color: #555;
 }
 
 .basic-details-textarea {

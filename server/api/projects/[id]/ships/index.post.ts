@@ -61,9 +61,10 @@ export default defineEventHandler(async event => {
         data: { missing }
     })
 
-    if (!parsed.data.attachments.some(file => file.size > 0)) throw createError({
+    // the first image is the screenshot airtable gets, so a ship of only videos isn't enough
+    if (!parsed.data.attachments.some(file => file.size > 0 && file.type.startsWith("image/"))) throw createError({
         statusCode: 400,
-        message: "Ships need at least one attachment"
+        message: "Ships need at least one image of your project in action"
     })
     // fail fast on a bad file, before the ship checks below hit the database
     parsed.data.attachments.filter(file => file.size > 0).forEach(validateAttachment);

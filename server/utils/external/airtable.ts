@@ -62,6 +62,9 @@ export async function upsertShipRecord(shipId: number) {
             hackatimeRanges = ship.hackatimeProjects.map(name => `${name} ${range}`).join(", ");
         }
 
+        // the ship's first image, the banner only for older ships that were shipped without one
+        const screenshot = ship.attachments.find(pathname => /\.(png|jpe?g|webp)$/i.test(pathname)) ?? project.banner;
+
         const fields: Record<string, unknown> = {
             "Disposition Ship ID": String(ship.id),
             "Code URL": project.repository,
@@ -70,7 +73,7 @@ export async function upsertShipRecord(shipId: number) {
             "Last Name": author.legalLastName ?? address?.lastName ?? author.lastName,
             "Email": author.email,
             
-            "Screenshot": project.banner ? [{ url: `${config.public.baseUrl}/images/${project.banner}` }] : [],
+            "Screenshot": screenshot ? [{ url: `${config.public.baseUrl}/images/${screenshot}` }] : [],
             "Description": project.description,
             "GitHub Username": githubUsername(project.repository),
 
