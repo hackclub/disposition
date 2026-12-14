@@ -68,6 +68,7 @@ const onSubmit = handleSubmit(async (values) => {
 <style scoped>
 .description {
     height: 100%;
+    min-height: 100px;
     flex-grow: 1;
 
     width: 100%;
@@ -81,6 +82,9 @@ const onSubmit = handleSubmit(async (values) => {
 
     display: flex;
     flex-direction: column;
+
+    height: 100%;
+    overflow-y: auto;
 }
 
 .error {

@@ -58,6 +58,9 @@ const { data: current } = await useFetch<Notification>(`/api/announcements/${pro
 
     display: flex;
     flex-direction: column;
+
+    height: 100%;
+    overflow-y: auto;
 }
 
 .error {

@@ -257,6 +257,9 @@ const onSubmit = handleSubmit(async (values) => {
 
     display: flex;
     flex-direction: column;
+
+    height: 100%;
+    overflow-y: auto;
 }
 
 .error {
