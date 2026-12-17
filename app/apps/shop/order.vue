@@ -38,7 +38,7 @@ async function save() {
                 <p class="streamer-sensitive"><b>Shipping address: </b>{{ order.shippingAddress.line1 }}, {{ order.shippingAddress.line2 ? order.shippingAddress.line2 + "," : "" }} {{
                     order.shippingAddress.city }}, {{ order.shippingAddress.state }}, {{ order.shippingAddress.country }}, {{
                         order.shippingAddress.postalCode }}</p>
-                <p><b>Ordered on: </b>{{ new Date(order.timestamp).getDate() }}/{{ new Date(order.timestamp).getMonth()
+                <p><b>Ordered on: </b>{{ new Date(order.timestamp).getDate() }}/{{ new Date(order.timestamp).getMonth() + 1
                     }}/{{ new Date(order.timestamp).getFullYear() }}</p>
                 <p v-if="order.tracking"><b>Tracking: </b>{{ order.tracking }}</p>
                 <p><b>Status: </b>{{ order.status }}</p>

@@ -95,13 +95,18 @@ export default defineEventHandler(async event => {
             if (newTracking) lines.push(`🚚 Tracking: ${newTracking}`);
             if (refunded) lines.push(refunded > 0 ? `🪙 Refunded ${refunded} coins` : `🪙 Charged ${-refunded} coins`);
 
-            await sendNotification({
-                title: newStatus
-                    ? `Order #${id}: ${orderStatusLabels[newStatus] ?? newStatus}`
-                    : `Order #${id} updated`,
-                description: lines.join("\n"),
-                user: existing.user
-            });
+            // the order is already saved by now, so a slack dm that fails shouldn't make the save look failed
+            try {
+                await sendNotification({
+                    title: newStatus
+                        ? `Order #${id}: ${orderStatusLabels[newStatus] ?? newStatus}`
+                        : `Order #${id} updated`,
+                    description: lines.join("\n"),
+                    user: existing.user
+                });
+            } catch (err) {
+                console.error("[shop] failed to send order notification:", err);
+            }
         }
     }
 

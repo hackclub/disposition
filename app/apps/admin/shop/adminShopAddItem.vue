@@ -14,7 +14,7 @@ if (!admin) manager.close(props.instance.id);
 const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting } = useForm({
     validationSchema: toTypedSchema(z.object({
         image: z.instanceof(File, { message: "Please choose an image" }),
-        artist: z.string().trim().optional(),
+        artist: z.string().trim().nullish(),
         album: z.string().trim().min(1, "Album is required"),
         genre: z.string().trim().optional(),
         media: z.enum(["cd", "vinyl", "cassette", "other"]),
@@ -77,9 +77,9 @@ const onSubmit = handleSubmit(async (values) => {
 
     const body = new FormData();
     body.append("image", values.image);
-    if(values.artist) body.append("artist", values.artist);
+    if(values.media !== "other" && values.artist) body.append("artist", values.artist);
     body.append("album", values.album);
-    if(values.genre) body.append("genre", values.genre);
+    if(values.media !== "other" && values.genre) body.append("genre", values.genre);
     body.append("media", values.media);
     body.append("price", String(values.price));
     if (values.media === "other") body.append("maxQuantity", String(values.maxQuantity));
@@ -144,7 +144,7 @@ const onSubmit = handleSubmit(async (values) => {
                 <label for="price">Price</label>
                 <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
-                <footer>{{ computed(() => price! / 25) }} hours</footer>
+                <footer>{{ computed(() => (price || 0) / 25) }} hours</footer>
 
                 <template v-if="media == 'other'">
                     <label for="maxQuantity">Max quantity per order</label>
@@ -163,7 +163,7 @@ const onSubmit = handleSubmit(async (values) => {
                 ]" placeholder="No regions" />
                 <span class="error" v-if="errors.region">{{ errors.region }}</span>
 
-                <label for="staffPick" class="checkbox">
+                <label class="checkbox">
                     <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />
                     Staff pick
                 </label>
@@ -171,7 +171,7 @@ const onSubmit = handleSubmit(async (values) => {
         </div>
         <div class="vertical">
             <label for="description">Description</label>
-            <textarea id="description" class="description" v-model="description" placeholder="Description"></textarea>
+            <textarea id="description" class="description" v-model="description" placeholder="Description" maxlength="2048"></textarea>
 
             <div class="horizontal">
                 <div class="vertical">

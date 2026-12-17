@@ -6,6 +6,8 @@ export default {
     title: 'View Order (admin)',
     component: AdminShopOrder,
 
+    width: 640,
+    height: 760,
     minWidth: 500,
     minHeight: 600,
 

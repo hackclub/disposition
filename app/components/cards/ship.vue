@@ -59,7 +59,7 @@ function more() {
         </div>
 
         <div class="feed-content">
-            <p><b>{{ statusLabels[ship.status] }}</b></p>
+            <p><b>{{ ship.changesRequested ? "Changes requested" : statusLabels[ship.status] }}</b></p>
             <p v-if="ship.update">This ship is an update to an earlier one.</p>
             <div class="description">
                 <Markdown>{{ description }}</Markdown>
