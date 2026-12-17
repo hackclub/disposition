@@ -113,6 +113,7 @@ const wallpaper = computed(() =>
             </Taskbar>
 
             <ClientOnly v-if="!overlayWindow">
+                <Snow />
                 <BenjiBuddy v-if="settings.read('showBuddies')" />
                 <AugustBuddy v-if="settings.read('showBuddies')" />
             </ClientOnly>

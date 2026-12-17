@@ -144,6 +144,7 @@ const onSubmit = handleSubmit(async (values) => {
                 <label for="price">Price</label>
                 <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
+                <footer>{{ computed(() => price! / 25) }} hours</footer>
 
                 <template v-if="media == 'other'">
                     <label for="maxQuantity">Max quantity per order</label>
@@ -217,6 +218,11 @@ const onSubmit = handleSubmit(async (values) => {
     width: 100%;
     gap: 6px !important;
     /* best css oat */
+
+    footer {
+        font-size: 12px;
+        color: var(--color-gray-dark);
+    }
 }
 
 .horizontal {
