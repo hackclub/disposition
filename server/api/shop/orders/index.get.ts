@@ -10,10 +10,11 @@ export default defineEventHandler(async event => {
         status: z.enum(["idle", "fulfilled", "claimed", "cancelled"]).optional(),
     }).parse);
 
+    // anyone looking at orders that aren't theirs got past requireAdmin in resolveUserScope
     const result = await db.select({
         order: publicOrderColumns,
         item: publicItemColumns,
-        user: publicUserColumns
+        user: userId === session.user.id ? publicUserColumns : { ...publicUserColumns, email: users.email }
     })
         .from(shopOrders)
         .leftJoin(shopItems, eq(shopItems.id, shopOrders.item))

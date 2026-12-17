@@ -16,7 +16,7 @@ export default defineEventHandler(async event => {
         [result] = await db.select({
             order: shopOrders,
             address: addresses,
-            user: users,
+            user: privateUserColumns,
             item: shopItems
         })
             .from(shopOrders)
@@ -50,6 +50,7 @@ export default defineEventHandler(async event => {
         quantity: result.order.quantity,
         status: result.order.status,
         message: result.order.message,
+        internalMessage: "internalMessage" in result.order ? result.order.internalMessage : undefined,
         tracking: result.order.tracking,
         shippingAddress: result.address,
         timestamp: result.order.timestamp

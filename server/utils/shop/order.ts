@@ -11,10 +11,13 @@ const OrderPostBody = z.object({
     address: z.string().min(1).max(12),
 })
 
+// missing = leave alone, "" clears it
+const clearableText = z.string().trim().transform(value => value || null).optional();
+
 const OrderAdminPatchBody = z.object({
     status: z.enum(["idle", "claimed", "cancelled", "fulfilled"]).optional(),
-    internalMessage: z.string().optional(),
-    tracking: z.string().optional(),
+    internalMessage: clearableText,
+    tracking: clearableText,
 })
 
 const OrderPatchBody = z.object({

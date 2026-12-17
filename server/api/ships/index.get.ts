@@ -13,7 +13,9 @@ export default defineEventHandler(async event => {
     return db.select({
         id: ships.id,
         status: ships.status,
+        changesRequested: ships.changesRequested,
         hackatimeSeconds: ships.hackatimeSeconds,
+        overrideSeconds: ships.overrideSeconds,
         update: ships.update,
         withdrawnAt: ships.withdrawnAt,
         timestamp: ships.timestamp,

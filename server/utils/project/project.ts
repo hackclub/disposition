@@ -83,7 +83,15 @@ export const ProjectAdminPatchBody = z.object({
 })
 
 // ships // 
-export async function getSecondsSinceLastShip(id: number): Promise<number> {
+// the ship a new one picks up from. withdrawn ships never count, and with acceptedOnly neither do rejected ones:
+// their time was never approved, so the ship after them has to carry it
+export function getLastShip<T extends Pick<typeof ships.$inferSelect, "status" | "timestamp" | "withdrawnAt">>(projectShips: T[], acceptedOnly = false): T | undefined {
+    return projectShips
+        .filter(ship => !ship.withdrawnAt && (!acceptedOnly || ship.status === "accepted"))
+        .reduce<T | undefined>((last, ship) => !last || ship.timestamp > last.timestamp ? ship : last, undefined);
+}
+
+export async function getSecondsSinceLastShip(id: number, acceptedOnly = false): Promise<number> {
     const [project] = await db.select().from(projects).where(and(eq(projects.id, id), isNull(projects.deletedAt)));
     if (!project) return -1;
 
@@ -91,7 +99,7 @@ export async function getSecondsSinceLastShip(id: number): Promise<number> {
     if (!author) return -1;
     if (!author.hackatimeToken) return -1;
 
-    const [lastShip] = await db.select().from(ships).where(and(eq(ships.project, id), isNull(ships.withdrawnAt))).orderBy(desc(ships.timestamp));
+    const lastShip = getLastShip(await db.select().from(ships).where(eq(ships.project, id)), acceptedOnly);
     const since = lastShip ? lastShip.timestamp : getLaunchDate();
 
     const details = await Promise.all(project.hackatimeProjects.map(hackatimeProject =>

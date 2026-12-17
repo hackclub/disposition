@@ -60,7 +60,7 @@ function deleteItem(id: number) {
             <AuthState v-slot="{ loggedIn, user }">
                 <div v-if="loggedIn && user && user.slackId && $config.public.adminIds.includes(user.slackId)" class="flex">
                     <div v-if="currentTab === 'items'">
-                        <table>
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
@@ -90,6 +90,7 @@ function deleteItem(id: number) {
                                 </tr>
                             </tbody>
                         </table>
+                        <p v-if="!items.length" class="empty">no items yet :(</p>
                     </div>
                     <div v-if="currentTab === 'orders'">
                         <div class="filter-bar">
@@ -102,22 +103,34 @@ function deleteItem(id: number) {
                                 <option value="cancelled">Cancelled</option>
                             </select>
                         </div>
-                        <table>
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>Item ID</th>
+                                    <th>Item</th>
+                                    <th>Qty</th>
                                     <th>User</th>
+                                    <th>Email</th>
                                     <th>Status</th>
+                                    <th>Tracking</th>
                                     <th>Timestamp</th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr v-for="order in orders" :key="order.id">
                                     <td>{{ order.id }}</td>
-                                    <td><a @click="manager.open('item', { id: order.item.id })">{{ order.item.id }}</a></td>
-                                    <td><a @click="manager.open('profile', { id: order.user.hcaId })">{{ order.user.hcaId }}</a></td>
+                                    <td>
+                                        <a @click="manager.open('item', { id: order.item.id })">
+                                            <template v-if="order.item.media == 'other'">{{ order.item.album }}</template>
+                                            <template v-else>{{ order.item.album }} - {{ order.item.artist }} ({{ order.item.media }})</template>
+                                        </a>
+                                    </td>
+                                    <td>{{ order.quantity }}</td>
+                                    <td><a @click="manager.open('profile', { id: order.user.hcaId })">@{{ order.user.username }}</a></td>
+                                    <td><span class="streamer-sensitive">{{ order.user.email }}</span></td>
                                     <td>{{ order.status }}</td>
+                                    <td>{{ order.tracking }}</td>
                                     <td>{{ formatTimestamp(order.timestamp) }}</td>
                                     <td>
                                         <button
@@ -126,6 +139,7 @@ function deleteItem(id: number) {
                                 </tr>
                             </tbody>
                         </table>
+                        <p v-if="!orders.length" class="empty">no orders here :(</p>
                     </div>
                     <div v-if="currentTab === 'requests'">
                         <div class="filter-bar">
@@ -138,22 +152,25 @@ function deleteItem(id: number) {
                                 <option value="rejected">Rejected</option>
                             </select>
                         </div>
-                        <table>
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
                                     <th>User</th>
+                                    <th>Email</th>
                                     <th>Album</th>
                                     <th>Artist</th>
                                     <th>Media</th>
                                     <th>Status</th>
                                     <th>Timestamp</th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr v-for="request in requests" :key="request.id">
                                     <td>{{ request.id }}</td>
-                                    <td><a @click="manager.open('profile', { id: request.user })">{{ request.user }}</a></td>
+                                    <td><a @click="manager.open('profile', { id: request.user })">@{{ request.username ?? request.user }}</a></td>
+                                    <td><span class="streamer-sensitive">{{ request.email }}</span></td>
                                     <td>{{ request.album }}</td>
                                     <td>{{ request.artist }}</td>
                                     <td>{{ request.media }}</td>
@@ -166,6 +183,7 @@ function deleteItem(id: number) {
                                 </tr>
                             </tbody>
                         </table>
+                        <p v-if="!requests.length" class="empty">no requests here :(</p>
                     </div>
                 </div>
 
@@ -216,6 +234,11 @@ a:hover {
     align-items: center;
     gap: 5px;
     padding: 5px 0;
+}
+
+.empty {
+    text-align: center;
+    color: var(--color-gray-dark);
 }
 
 .tabs {

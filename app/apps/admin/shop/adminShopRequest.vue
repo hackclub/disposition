@@ -57,6 +57,12 @@ function onUploaded(itemId: number) {
                 <b>Requested</b>
                 <p>{{ new Date(request.timestamp).toLocaleDateString() }}</p>
 
+                <b>User</b>
+                <p><a @click="manager.open('profile', { id: request.user })">@{{ request.username ?? request.user }}</a></p>
+
+                <b>Email</b>
+                <p class="streamer-sensitive">{{ request.email }}</p>
+
                 <template v-if="request.message">
                     <b>User Message</b>
                     <p>{{ request.message }}</p>
@@ -87,6 +93,12 @@ function onUploaded(itemId: number) {
 </template>
 
 <style scoped>
+a {
+    color: blue;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .content {
     display: flex;
     flex-direction: column;

@@ -46,7 +46,7 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
             <AuthState v-slot="{ loggedIn, user }">
                 <div v-if="loggedIn && user && user.slackId && $config.public.adminIds.includes(user.slackId)" class="flex">
                     <div v-if="currentTab === 'projects'">
-                        <table>
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
@@ -56,6 +56,7 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                                     <th>Badges</th>
                                     <th>Deleted</th>
                                     <th>Created</th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -92,17 +93,19 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                                 <option value="only">Only withdrawn</option>
                             </select>
                         </div>
-                        <table>
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
                                     <th>Project</th>
                                     <th>User</th>
                                     <th>Status</th>
-                                    <th>Time</th>
+                                    <th>Logged</th>
+                                    <th>Approved</th>
                                     <th>Update</th>
                                     <th>Withdrawn</th>
                                     <th>Timestamp</th>
+                                    <th></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -110,8 +113,9 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                                     <td>{{ ship.id }}</td>
                                     <td><a @click="manager.open('admin_project', { id: ship.project.id })">{{ ship.project.title }}</a></td>
                                     <td><a @click="manager.open('profile', { id: ship.user.hcaId })">@{{ ship.user.username }}</a></td>
-                                    <td>{{ ship.status }}</td>
+                                    <td>{{ ship.status }}{{ ship.changesRequested ? " (changes requested)" : "" }}</td>
                                     <td>{{ formatDuration(ship.hackatimeSeconds) }}</td>
+                                    <td>{{ ship.overrideSeconds == null ? "" : formatDuration(ship.overrideSeconds) || "0:00" }}</td>
                                     <td>{{ ship.update ? "yes" : "" }}</td>
                                     <td>{{ ship.withdrawnAt ? formatTimestamp(ship.withdrawnAt) : "" }}</td>
                                     <td>{{ formatTimestamp(ship.timestamp) }}</td>
@@ -123,7 +127,7 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                         </table>
                     </div>
                     <div v-if="currentTab === 'devlogs'">
-                        <table>
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>

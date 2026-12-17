@@ -99,21 +99,24 @@ async function saveBadges() {
             <p v-else>none</p>
 
             <label>Ships</label>
-            <table>
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>Status</th>
-                        <th>Time</th>
+                        <th>Logged</th>
+                        <th>Approved</th>
                         <th>Withdrawn</th>
                         <th>Timestamp</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="ship in project.ships" :key="ship.id">
                         <td>{{ ship.id }}</td>
-                        <td>{{ ship.status }}</td>
+                        <td>{{ ship.status }}{{ ship.changesRequested ? " (changes requested)" : "" }}</td>
                         <td>{{ formatDuration(ship.hackatimeSeconds) }}</td>
+                        <td>{{ ship.overrideSeconds == null ? "" : formatDuration(ship.overrideSeconds) || "0:00" }}</td>
                         <td>{{ ship.withdrawnAt ? formatTimestamp(ship.withdrawnAt) : "" }}</td>
                         <td>{{ formatTimestamp(ship.timestamp) }}</td>
                         <td>
@@ -125,13 +128,14 @@ async function saveBadges() {
             </table>
 
             <label>Devlogs</label>
-            <table>
+            <table class="admin-table">
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>Title</th>
                         <th>Ship</th>
                         <th>Timestamp</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
