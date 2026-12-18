@@ -7,27 +7,45 @@ export default eventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Not Found' })
   }
 
-  // video players fetch in byte ranges to seek, and Safari won't play a video at all without them
-  setResponseHeader(event, 'Accept-Ranges', 'bytes')
-  const range = getRequestHeader(event, 'range')?.trim()
-  // anything but a single byte range (multiple ranges, other units, junk) just gets the whole file, as the spec allows
-  if (!range || !/^bytes=\d*-\d*$/.test(range)) return blob.serve(event, pathname)
-
-  const file = await blob.get(pathname)
+  // one request to storage per image (blob.serve made two: the file, then its metadata).
+  // if storage can't be reached, answer 502 with the reason instead of an unhandled 500
+  let file: Blob | null
+  try {
+    file = await blob.get(pathname)
+  } catch (err) {
+    const cause = (err as { cause?: { code?: string } })?.cause?.code ?? (err as Error)?.message
+    throw createError({ statusCode: 502, message: `Image storage is unreachable (${cause})` })
+  }
   if (!file) {
     throw createError({ statusCode: 404, message: 'Not Found' })
   }
 
-  const bytes = parseRange(range, file.size)
-  if (!bytes) {
+  const range = getRequestHeader(event, 'range')?.trim()
+  // anything but a single byte range (multiple ranges, other units, junk) just gets the whole file, as the spec allows
+  const wantsRange = !!range && /^bytes=\d*-\d*$/.test(range)
+  const bytes = wantsRange ? parseRange(range!, file.size) : undefined
+  if (wantsRange && !bytes) {
     setResponseHeader(event, 'Content-Range', `bytes */${file.size}`)
     throw createError({ statusCode: 416, message: 'Range Not Satisfiable' })
+  }
+
+  // every upload gets a random suffix, so a path never points at different bytes: browsers can keep it forever
+  // and stop asking. only set on success, so an error is never cached
+  setResponseHeaders(event, {
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    // video players fetch in byte ranges to seek, and Safari won't play a video at all without them
+    'Accept-Ranges': 'bytes',
+    'Content-Type': file.type || 'application/octet-stream',
+  })
+
+  if (!bytes) {
+    setResponseHeader(event, 'Content-Length', file.size)
+    return new Uint8Array(await file.arrayBuffer())
   }
 
   const [start, end] = bytes
   setResponseStatus(event, 206)
   setResponseHeaders(event, {
-    'Content-Type': file.type || 'application/octet-stream',
     'Content-Range': `bytes ${start}-${end}/${file.size}`,
     'Content-Length': end - start + 1,
   })
