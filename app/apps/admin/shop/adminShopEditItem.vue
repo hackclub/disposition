@@ -169,7 +169,7 @@ const onSubmit = handleSubmit(async (values) => {
                 </select>
 
                 <label for="price">Price</label>
-                <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
+                <PriceInput id="price" v-model="price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
 
                 <template v-if="media == 'other'">
