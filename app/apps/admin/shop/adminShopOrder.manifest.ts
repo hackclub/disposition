@@ -6,10 +6,10 @@ export default {
     title: 'View Order (admin)',
     component: AdminShopOrder,
 
-    width: 640,
-    height: 760,
-    minWidth: 500,
-    minHeight: 600,
+    width: 700,
+    height: 720,
+    minWidth: 420,
+    minHeight: 420,
 
     tool: true,
     resizeable: true,

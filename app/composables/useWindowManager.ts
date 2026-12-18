@@ -5,6 +5,34 @@ import { APPS } from "~/utils/apps"
 import type { DialogBoxOptions } from "~/components/dialogBox.vue";
 import type { MessageBoxOptions } from "~/components/messageBox.vue";
 
+// the taskbar sits over the bottom of the screen, and a window's title bar has to stay grabbable
+const TASKBAR_HEIGHT = 37;
+const TITLE_BAR_HEIGHT = 35;
+const SCREEN_MARGIN = 10;
+
+// a window never opens bigger than the screen, so nothing ends up out of frame on a small laptop.
+// its minimum shrinks with it, otherwise resizing would snap it straight back to the old size
+function fitToScreen(width: number, height: number, minWidth: number, minHeight: number) {
+    if (!import.meta.client) return { width, height, minWidth, minHeight };
+
+    const maxWidth = Math.max(200, window.innerWidth - SCREEN_MARGIN * 2);
+    const maxHeight = Math.max(150, window.innerHeight - TASKBAR_HEIGHT - SCREEN_MARGIN * 2);
+    width = Math.min(width, maxWidth);
+    height = Math.min(height, maxHeight);
+    return { width, height, minWidth: Math.min(minWidth, width), minHeight: Math.min(minHeight, height) };
+}
+
+// keeps enough of the title bar on screen to drag the window back
+export function clampWindowPosition(posX: number, posY: number, width: number) {
+    if (!import.meta.client) return { posX, posY };
+
+    const visible = Math.min(width, 80);
+    return {
+        posX: Math.min(Math.max(posX, visible - width), window.innerWidth - visible),
+        posY: Math.min(Math.max(posY, 0), window.innerHeight - TASKBAR_HEIGHT - TITLE_BAR_HEIGHT),
+    };
+}
+
 export const useWindowManager = () => {
     const config = useRuntimeConfig();
     const windows = useState<WindowInstance[]>("wm-windows", () => []);
@@ -32,8 +60,8 @@ export const useWindowManager = () => {
         if (!app) return;
         if (app.hiddenUntilLaunch && Date.now() < config.public.startDate * 1000) return;
 
-        const width = app.width ?? app.minWidth;
-        const height = app.height ?? app.minHeight;
+        const { width, height, minWidth, minHeight } = fitToScreen(
+            app.width ?? app.minWidth, app.height ?? app.minHeight, app.minWidth, app.minHeight);
 
         const centered = import.meta.client && app.posX === undefined && app.posY === undefined;
 
@@ -41,9 +69,10 @@ export const useWindowManager = () => {
         let posY = app.posY ?? 200;
 
         if (centered) {
-            posX = window.innerWidth / 2 - width / 2;
-            posY = window.innerHeight / 2 - height / 2;
+            posX = (window.innerWidth - width) / 2;
+            posY = (window.innerHeight - TASKBAR_HEIGHT - height) / 2;
         }
+        ({ posX, posY } = clampWindowPosition(posX, posY, width));
 
         add({
             appId: appId.toString(),
@@ -52,8 +81,8 @@ export const useWindowManager = () => {
 
             width,
             height,
-            minWidth: app.minWidth,
-            minHeight: app.minHeight,
+            minWidth,
+            minHeight,
 
             tool: app.tool,
             resizeable: app.resizeable,
@@ -65,6 +94,26 @@ export const useWindowManager = () => {
 
             props
         });
+    }
+
+    // windows that show one record (an order, a request...) get focused instead of opened twice
+    function openOrFocus(appId: keyof typeof APPS, props: Record<string, any> = {}) {
+        const existing = windows.value.find(w => w.appId === appId && w.props.id === props.id);
+        if (!existing) return open(appId, props);
+        existing.minimized = false;
+        restack(existing.id);
+    }
+
+    // after the browser window gets smaller, pull every window back into frame
+    function fitAllToScreen() {
+        for (const w of windows.value) {
+            if (w.fullscreen) continue;
+            const fitted = fitToScreen(w.width, w.height, w.minWidth, w.minHeight);
+            // fitted windows always fit, so slide them fully back on screen
+            const posX = Math.max(0, Math.min(w.posX, window.innerWidth - fitted.width));
+            const posY = Math.max(0, Math.min(w.posY, window.innerHeight - TASKBAR_HEIGHT - fitted.height));
+            Object.assign(w, fitted, { posX, posY });
+        }
     }
 
     function close(id: string) {
@@ -142,6 +191,8 @@ export const useWindowManager = () => {
     return {
         windows: readonly(windows),
         open,
+        openOrFocus,
+        fitAllToScreen,
         close,
         focus,
         minimize,

@@ -1,3 +1,4 @@
+
 <script setup lang="ts">
 import type { WindowInstance } from '~/types/window';
 import type { Item, ServerOrder, Request } from "~/types/database";
@@ -6,12 +7,15 @@ const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
 const admin = await isAdmin();
 if (!admin) manager.close(props.instance.id);
-let currentTab = ref<string>("items");
+
+type Tab = "items" | "orders" | "requests";
+const currentTab = ref<Tab>("orders");
+const search = ref("");
 
 const orderStatus = ref("");
 const requestStatus = ref("");
 
-const [{ data: items }, { data: orders }, { data: requests }] = await Promise.all([
+const [{ data: items, status: itemsLoading }, { data: orders, status: ordersLoading }, { data: requests, status: requestsLoading }] = await Promise.all([
     useFetch<Item[]>("/api/shop/items/", { key: "admin-shop-items", default: () => [], immediate: admin }),
     useFetch<ServerOrder[]>("/api/shop/orders", {
         key: "admin-shop-orders",
@@ -26,6 +30,28 @@ const [{ data: items }, { data: orders }, { data: requests }] = await Promise.al
         immediate: admin
     }),
 ]);
+
+const loading = computed(() => ({ items: itemsLoading, orders: ordersLoading, requests: requestsLoading })[currentTab.value].value === "pending");
+
+// one box searches whatever columns the current tab shows
+const query = computed(() => search.value.trim().toLowerCase());
+function matches(...fields: unknown[]) {
+    return !query.value || fields.some(f => f != null && String(f).toLowerCase().includes(query.value));
+}
+
+const shownItems = computed(() => items.value.filter(i => matches(i.id, i.album, i.artist, i.genre, i.media)));
+const shownOrders = computed(() => orders.value.filter(o =>
+    matches(o.id, o.item.album, o.item.artist, o.user.username, o.user.email, o.status, o.tracking)));
+const shownRequests = computed(() => requests.value.filter(r =>
+    matches(r.id, r.album, r.artist, r.media, r.username, r.user, r.email, r.status)));
+
+function itemName(item: { album: string, artist?: string | null, media: string }) {
+    return item.media == "other" || !item.artist ? item.album : `${item.album} - ${item.artist}`;
+}
+
+function refresh() {
+    refreshNuxtData(["admin-shop-items", "admin-shop-orders", "admin-shop-requests"]);
+}
 
 function deleteItem(id: number) {
     manager.dialogBox("Delete item?", `Do you want to delete item ${id}? This cannot be undone.`, async (result: boolean) => {
@@ -49,148 +75,149 @@ function deleteItem(id: number) {
             </div>
 
             <div class="tabs">
-                <button :class="{ active: currentTab === 'items' }" @click="currentTab = 'items'">Items</button>
-                <button :class="{ active: currentTab === 'orders' }" @click="currentTab = 'orders'">Orders</button>
-                <button :class="{ active: currentTab === 'requests' }" @click="currentTab = 'requests'">Requests</button>
+                <button :class="{ active: currentTab === 'orders' }" @click="currentTab = 'orders'">Orders ({{ orders.length }})</button>
+                <button :class="{ active: currentTab === 'requests' }" @click="currentTab = 'requests'">Requests ({{ requests.length }})</button>
+                <button :class="{ active: currentTab === 'items' }" @click="currentTab = 'items'">Items ({{ items.length }})</button>
             </div>
             <div class="spacer"></div>
         </div>
 
-        <div class="main">
-            <AuthState v-slot="{ loggedIn, user }">
-                <div v-if="loggedIn && user && user.slackId && $config.public.adminIds.includes(user.slackId)" class="flex">
-                    <div v-if="currentTab === 'items'">
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Album</th>
-                                    <th>Artist</th>
-                                    <th>Genre</th>
-                                    <th>Media</th>
-                                    <th>Price</th>
-                                    <th>
-                                        <button @click="manager.open('admin_shop_add_item')">Add</button>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="item in items" :key="item.id">
-                                    <td><a @click="manager.open('item', { id: item.id })">{{ item.id }}</a></td>
-                                    <td>{{ item.album }}</td>
-                                    <td>{{ item.artist }}</td>
-                                    <td>{{ item.genre }}</td>
-                                    <td>{{ item.media }}</td>
-                                    <td>{{ item.price }}</td>
-                                    <td>
-                                        <button
-                                            @click="manager.open('admin_shop_edit_item', { id: item.id })">Edit</button>
-                                        <button @click="deleteItem(item.id)">Delete</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <p v-if="!items.length" class="empty">no items yet :(</p>
-                    </div>
-                    <div v-if="currentTab === 'orders'">
-                        <div class="filter-bar">
-                            <label for="order-status">Status</label>
-                            <select id="order-status" v-model="orderStatus">
-                                <option value="">All statuses</option>
-                                <option value="idle">Idle</option>
-                                <option value="claimed">Claimed</option>
-                                <option value="fulfilled">Fulfilled</option>
-                                <option value="cancelled">Cancelled</option>
-                            </select>
-                        </div>
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Item</th>
-                                    <th>Qty</th>
-                                    <th>User</th>
-                                    <th>Email</th>
-                                    <th>Status</th>
-                                    <th>Tracking</th>
-                                    <th>Timestamp</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="order in orders" :key="order.id">
-                                    <td>{{ order.id }}</td>
-                                    <td>
-                                        <a @click="manager.open('item', { id: order.item.id })">
-                                            <template v-if="order.item.media == 'other'">{{ order.item.album }}</template>
-                                            <template v-else>{{ order.item.album }} - {{ order.item.artist }} ({{ order.item.media }})</template>
-                                        </a>
-                                    </td>
-                                    <td>{{ order.quantity }}</td>
-                                    <td><a @click="manager.open('profile', { id: order.user.hcaId })">@{{ order.user.username }}</a></td>
-                                    <td><span class="streamer-sensitive">{{ order.user.email }}</span></td>
-                                    <td>{{ order.status }}</td>
-                                    <td>{{ order.tracking }}</td>
-                                    <td>{{ formatTimestamp(order.timestamp) }}</td>
-                                    <td>
-                                        <button
-                                            @click="manager.open('admin_shop_view_order', { id: order.id })">View</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <p v-if="!orders.length" class="empty">no orders here :(</p>
-                    </div>
-                    <div v-if="currentTab === 'requests'">
-                        <div class="filter-bar">
-                            <label for="request-status">Status</label>
-                            <select id="request-status" v-model="requestStatus">
-                                <option value="">All statuses</option>
-                                <option value="idle">Idle</option>
-                                <option value="claimed">Claimed</option>
-                                <option value="accepted">Accepted</option>
-                                <option value="rejected">Rejected</option>
-                            </select>
-                        </div>
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>User</th>
-                                    <th>Email</th>
-                                    <th>Album</th>
-                                    <th>Artist</th>
-                                    <th>Media</th>
-                                    <th>Status</th>
-                                    <th>Timestamp</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-for="request in requests" :key="request.id">
-                                    <td>{{ request.id }}</td>
-                                    <td><a @click="manager.open('profile', { id: request.user })">@{{ request.username ?? request.user }}</a></td>
-                                    <td><span class="streamer-sensitive">{{ request.email }}</span></td>
-                                    <td>{{ request.album }}</td>
-                                    <td>{{ request.artist }}</td>
-                                    <td>{{ request.media }}</td>
-                                    <td>{{ request.status }}</td>
-                                    <td>{{ formatTimestamp(request.timestamp) }}</td>
-                                    <td>
-                                        <button
-                                            @click="manager.open('admin_shop_view_request', { id: request.id })">View</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <p v-if="!requests.length" class="empty">no requests here :(</p>
-                    </div>
-                </div>
+        <template v-if="admin">
+            <div class="toolbar">
+                <input type="text" class="search" v-model="search"
+                    :placeholder="currentTab === 'items' ? 'Search album, artist, genre...' : 'Search id, item, user, email...'"
+                    @keydown.esc="search = ''" />
 
-                <div v-else class="center">
-                    sorry, not admin :(
-                </div>
-            </AuthState>
+                <template v-if="currentTab === 'orders'">
+                    <label for="order-status">Status</label>
+                    <select id="order-status" v-model="orderStatus">
+                        <option value="">All</option>
+                        <option value="idle">Idle</option>
+                        <option value="claimed">Claimed</option>
+                        <option value="fulfilled">Fulfilled</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </template>
+                <template v-if="currentTab === 'requests'">
+                    <label for="request-status">Status</label>
+                    <select id="request-status" v-model="requestStatus">
+                        <option value="">All</option>
+                        <option value="idle">Idle</option>
+                        <option value="claimed">Claimed</option>
+                        <option value="accepted">Accepted</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </template>
+
+                <div class="grow"></div>
+                <button v-if="currentTab === 'items'" @click="manager.open('admin_shop_add_item')">Add item</button>
+                <button @click="refresh" :disabled="loading">{{ loading ? "Loading..." : "Refresh" }}</button>
+            </div>
+
+            <div class="main">
+                <table v-if="currentTab === 'orders'" class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Item</th>
+                            <th>Qty</th>
+                            <th>User</th>
+                            <th>Status</th>
+                            <th>Tracking</th>
+                            <th>Ordered</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="order in shownOrders" :key="order.id" class="clickable"
+                            title="Open order" @click="manager.openOrFocus('admin_shop_view_order', { id: order.id })">
+                            <td>{{ order.id }}</td>
+                            <td>
+                                {{ itemName(order.item) }}
+                                <span v-if="order.item.media != 'other'" class="muted">({{ order.item.media }})</span>
+                            </td>
+                            <td>{{ order.quantity }}</td>
+                            <td>
+                                <a @click.stop="manager.open('profile', { id: order.user.hcaId })">@{{ order.user.username }}</a>
+                                <div class="muted streamer-sensitive">{{ order.user.email }}</div>
+                            </td>
+                            <td><span class="badge" :class="order.status">{{ order.status }}</span></td>
+                            <td>
+                                <a v-if="order.tracking" :href="order.tracking" target="_blank" rel="noopener"
+                                    :title="order.tracking" @click.stop>{{ isHcbLink(order.tracking) ? "HCB grant" : "Track" }} ↗</a>
+                                <span v-else-if="order.status === 'fulfilled'" class="missing">missing</span>
+                                <span v-else class="muted">-</span>
+                            </td>
+                            <td>{{ formatTimestamp(order.timestamp) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <table v-if="currentTab === 'requests'" class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Requested item</th>
+                            <th>Media</th>
+                            <th>User</th>
+                            <th>Status</th>
+                            <th>Requested</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="request in shownRequests" :key="request.id" class="clickable"
+                            title="Open request" @click="manager.openOrFocus('admin_shop_view_request', { id: request.id })">
+                            <td>{{ request.id }}</td>
+                            <td>{{ itemName(request) }}</td>
+                            <td>{{ request.media }}</td>
+                            <td>
+                                <a @click.stop="manager.open('profile', { id: request.user })">@{{ request.username ?? request.user }}</a>
+                                <div class="muted streamer-sensitive">{{ request.email }}</div>
+                            </td>
+                            <td><span class="badge" :class="request.status">{{ request.status }}</span></td>
+                            <td>{{ formatTimestamp(request.timestamp) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <table v-if="currentTab === 'items'" class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th></th>
+                            <th>Item</th>
+                            <th>Genre</th>
+                            <th>Media</th>
+                            <th>Price</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="item in shownItems" :key="item.id" class="clickable"
+                            title="Edit item" @click="manager.openOrFocus('admin_shop_edit_item', { id: item.id })">
+                            <td>{{ item.id }}</td>
+                            <td class="thumb-cell"><img class="thumb" :src="`/images/${item.image}`" alt="" loading="lazy" /></td>
+                            <td><a @click.stop="manager.open('item', { id: item.id })">{{ itemName(item) }}</a></td>
+                            <td>{{ item.genre }}</td>
+                            <td>{{ item.media }}</td>
+                            <td>{{ item.price }}</td>
+                            <td>
+                                <div class="actions">
+                                    <button @click.stop="manager.openOrFocus('admin_shop_edit_item', { id: item.id })">Edit</button>
+                                    <button @click.stop="deleteItem(item.id)">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p v-if="currentTab === 'orders' && !shownOrders.length" class="empty">{{ query ? "nothing matches that search" : "no orders here :(" }}</p>
+                <p v-if="currentTab === 'requests' && !shownRequests.length" class="empty">{{ query ? "nothing matches that search" : "no requests here :(" }}</p>
+                <p v-if="currentTab === 'items' && !shownItems.length" class="empty">{{ query ? "nothing matches that search" : "no items yet :(" }}</p>
+            </div>
+        </template>
+
+        <div v-else class="main center">
+            sorry, not admin :(
         </div>
     </div>
 </template>
@@ -211,29 +238,106 @@ a:hover {
     align-items: center;
 }
 
+/* fills whatever the header and toolbar leave, and scrolls on its own: no more stretching the window to reach the last rows */
 .main {
-    padding: 10px;
-
+    flex: 1 1 0;
     min-height: 0;
-    max-height: 100%;
-    overflow-y: auto;
+    overflow: auto;
+    padding: 0 10px 10px 10px;
 }
 
-.flex {
+.toolbar {
     display: flex;
-    flex-direction: column;
-    width: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
 
-    span h1 {
-        margin: 0;
+    .search {
+        flex: 1 1 200px;
+        max-width: 320px;
+        height: 26px;
+        padding: 0 6px;
+    }
+
+    .grow {
+        flex: 1;
     }
 }
 
-.filter-bar {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 0;
+.admin-table {
+    /* the header row stays put while the rows scroll under it */
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        box-shadow: inset 0 -1px 0 var(--color-border-light);
+    }
+
+    tr.clickable {
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--color-gray-light);
+        }
+    }
+
+    td {
+        vertical-align: middle;
+    }
+
+    .actions {
+        display: flex;
+        gap: 4px;
+    }
+
+    .thumb-cell {
+        width: 40px;
+        padding: 2px 4px;
+    }
+}
+
+.thumb {
+    display: block;
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+}
+
+.muted {
+    color: var(--color-gray-dark);
+    font-size: 12px;
+}
+
+.missing {
+    color: #b00;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid var(--color-border-dark);
+    border-radius: 3px;
+    font-size: 12px;
+    background-color: var(--color-bg-light);
+    white-space: nowrap;
+
+    &.claimed {
+        background-color: #fff3c4;
+    }
+
+    &.fulfilled,
+    &.accepted {
+        background-color: #d6f5d6;
+    }
+
+    &.cancelled,
+    &.rejected {
+        background-color: #f5d6d6;
+        color: var(--color-gray-800);
+    }
 }
 
 .empty {
@@ -269,13 +373,14 @@ a:hover {
 }
 
 .logo {
-    width: 60px;
-    height: 60px;
+    width: 44px;
+    height: 44px;
 
     filter: drop-shadow(0 0 0.2rem var(--color-black));
 }
 
 .header {
+    flex-shrink: 0;
     background: repeating-linear-gradient(0deg,
             var(--color-gray-light) 0px,
             var(--color-gray-light) 6px,
@@ -296,14 +401,14 @@ a:hover {
 
 .striped-bg {
     width: 100%;
-    height: 80px;
+    height: 60px;
 
     display: flex;
     flex-direction: row;
     justify-content: start;
     align-items: center;
     padding-left: 7px;
-    gap: 2px;
+    gap: 6px;
 
     span {
         display: flex;
@@ -313,6 +418,7 @@ a:hover {
 
         p {
             margin: 0;
+            font-size: 13px;
             filter: drop-shadow(1px 1px 5px var(--color-black));
         }
 
