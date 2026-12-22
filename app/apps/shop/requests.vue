@@ -13,7 +13,7 @@ const { data: requests } = await useFetch<Request[]>("/api/shop/requests", { key
             <h2 v-if="request.media == 'other'">{{ request.album }}</h2>
             <h2 v-else>{{ request.album }} - {{ request.artist }} ({{ request.media }})</h2>
 
-            <p>{{ new Date(request.timestamp).getDate() }}/{{ new Date(request.timestamp).getMonth() }}/{{ new
+            <p>{{ new Date(request.timestamp).getDate() }}/{{ new Date(request.timestamp).getMonth() + 1 }}/{{ new
                 Date(request.timestamp).getFullYear() }} | {{ request.status }}</p>
         </div>
         <div v-else-if="requests.length < 1">

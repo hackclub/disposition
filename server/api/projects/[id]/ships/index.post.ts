@@ -76,7 +76,9 @@ export default defineEventHandler(async event => {
     })
 
     const seconds = await getSecondsSinceLastShip(parsed.data.project);
-    if(seconds === -1) throw createError({
+    // a rejected ship's time was never approved, so this ship carries it on top of its own
+    const unapprovedSeconds = lastShip?.status === "rejected" ? await getSecondsSinceLastShip(parsed.data.project, true) : seconds;
+    if(seconds === -1 || unapprovedSeconds === -1) throw createError({
         statusCode: 500,
         message: "An error occoured while getting the time since your last ship. Please try again"
     })
@@ -100,7 +102,7 @@ export default defineEventHandler(async event => {
         attachments,
 
         hackatimeProjects: project.hackatimeProjects,
-        hackatimeSeconds: seconds,
+        hackatimeSeconds: unapprovedSeconds,
 
         ai: parsed.data.ai,
         aiDeclaration: parsed.data.aiDeclaration,

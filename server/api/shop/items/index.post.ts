@@ -4,6 +4,7 @@ import { shopItems } from "~~/db/schema";
 import { db } from "~~/server/utils/db";
 import { requireAdmin } from "~~/server/utils/requireAdmin";
 import { validateImage, ItemPostBody } from "~~/server/utils/shop/item";
+import { sendShopUpdate } from "~~/server/utils/external/slack";
 
 export default defineEventHandler(async event => {
     await requireAdmin(event);
@@ -44,6 +45,7 @@ export default defineEventHandler(async event => {
     try {
         const [result] = await db.insert(shopItems).values(item).returning({ id: shopItems.id });
 
+        event.waitUntil(sendShopUpdate("added", { id: result!.id, ...item }));
         setResponseStatus(event, 201);
         return { id: result!.id };
     } catch (err) {

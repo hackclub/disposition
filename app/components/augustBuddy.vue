@@ -43,13 +43,19 @@ function moveSomewhere() {
     const distance = MIN_STEP + Math.random() * (MAX_STEP - MIN_STEP)
     const direction = Math.random() < 0.5 ? -1 : 1
     const nextX = Math.min(maxX, Math.max(margin, pos.x + distance * direction))
-    const targetX = Math.max(nextX, LEFT_BOUNDARY)
+    walkTo(Math.max(nextX, LEFT_BOUNDARY))
+}
+
+function walkTo(targetX: number) {
     if (targetX === pos.x) return
+    emote.value = ""
     facingLeft.value = targetX < pos.x
     pos.x = targetX
 
     isMoving.value = true
 }
+
+useBuddyDodge(buddyRef, walkTo, LEFT_BOUNDARY)
 
 function onTransitionEnd(e: TransitionEvent) {
     if (e.propertyName === 'left') {
@@ -133,6 +139,8 @@ onBeforeUnmount(() => {
     height: 200px;
     z-index: 9998;
     transition: left 0.35s ease-in-out;
+    /* clicks go straight through to whatever's behind */
+    pointer-events: none;
 }
 
 .buddy-sprite {

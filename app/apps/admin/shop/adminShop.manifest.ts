@@ -6,8 +6,10 @@ export default {
     title: 'Shop Dashboard',
     component: AdminShop,
 
-    minWidth: 500,
-    minHeight: 500,
+    width: 920,
+    height: 640,
+    minWidth: 520,
+    minHeight: 380,
 
     tool: false,
     resizeable: true,

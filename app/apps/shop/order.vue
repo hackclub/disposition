@@ -38,9 +38,11 @@ async function save() {
                 <p class="streamer-sensitive"><b>Shipping address: </b>{{ order.shippingAddress.line1 }}, {{ order.shippingAddress.line2 ? order.shippingAddress.line2 + "," : "" }} {{
                     order.shippingAddress.city }}, {{ order.shippingAddress.state }}, {{ order.shippingAddress.country }}, {{
                         order.shippingAddress.postalCode }}</p>
-                <p><b>Ordered on: </b>{{ new Date(order.timestamp).getDate() }}/{{ new Date(order.timestamp).getMonth()
+                <p><b>Ordered on: </b>{{ new Date(order.timestamp).getDate() }}/{{ new Date(order.timestamp).getMonth() + 1
                     }}/{{ new Date(order.timestamp).getFullYear() }}</p>
-                <p v-if="order.tracking"><b>Tracking: </b>{{ order.tracking }}</p>
+                <p v-if="order.tracking && isHcbLink(order.tracking)"><b>Sent as an HCB grant: </b><a :href="order.tracking" target="_blank" rel="noopener">view grant ↗</a></p>
+                <p v-else-if="order.tracking && isTrackingLink(order.tracking)"><b>Tracking: </b><a :href="order.tracking" target="_blank" rel="noopener">track package ↗</a></p>
+                <p v-else-if="order.tracking"><b>Tracking: </b>{{ order.tracking }}</p>
                 <p><b>Status: </b>{{ order.status }}</p>
 
                 <button @click="manager.open('item', { id: order.item.id })">View item in shop</button>

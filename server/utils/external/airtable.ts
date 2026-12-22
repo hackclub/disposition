@@ -55,7 +55,7 @@ export async function upsertShipRecord(shipId: number) {
         let hackatimeRanges = justification?.hackatime_projects;
         if (!hackatimeRanges) {
             const [previous] = await db.select({ timestamp: ships.timestamp }).from(ships)
-                .where(and(eq(ships.project, ship.project), isNull(ships.withdrawnAt), lt(ships.timestamp, ship.timestamp)))
+                .where(and(eq(ships.project, ship.project), eq(ships.status, "accepted"), isNull(ships.withdrawnAt), lt(ships.timestamp, ship.timestamp)))
                 .orderBy(desc(ships.timestamp))
                 .limit(1);
             const range = `${usDate(previous?.timestamp ?? getLaunchDate())}-${usDate(ship.timestamp)}`;

@@ -99,7 +99,7 @@ function onDragMove(event: MouseEvent) {
 	if (!drag) return;
 	const dx = event.clientX - startX;
 	const dy = event.clientY - startY;
-	manager.move(props.instance.id, {posX: startPosX + dx, posY: startPosY + dy});
+	manager.move(props.instance.id, clampWindowPosition(startPosX + dx, startPosY + dy, props.instance.width));
 }
 
 function onDragEnd(event: MouseEvent) {

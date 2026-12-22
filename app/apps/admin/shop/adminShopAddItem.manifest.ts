@@ -6,8 +6,10 @@ export default {
     title: 'Add Shop Item',
     component: AdminShopAddItem,
 
-    minWidth: 500,
-    minHeight: 600,
+    width: 620,
+    height: 700,
+    minWidth: 480,
+    minHeight: 420,
 
     tool: true,
     resizeable: true,

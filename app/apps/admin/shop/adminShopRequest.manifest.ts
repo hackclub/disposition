@@ -6,8 +6,10 @@ export default {
     title: 'View Request (admin)',
     component: AdminShopRequest,
 
-    minWidth: 500,
-    minHeight: 780,
+    width: 720,
+    height: 760,
+    minWidth: 480,
+    minHeight: 420,
 
     tool: true,
     resizeable: true,

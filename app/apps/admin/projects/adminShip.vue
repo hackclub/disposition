@@ -51,7 +51,7 @@ function withdraw() {
             <p><a @click="manager.open('profile', { id: ship.user.hcaId })">@{{ ship.user.username }}</a> ({{ ship.user.hcaId }})</p>
 
             <label>Status:</label>
-            <p>{{ ship.status }}</p>
+            <p>{{ ship.status }}{{ ship.changesRequested ? " (changes requested)" : "" }}</p>
 
             <label>Shipped:</label>
             <p>{{ formatTimestamp(ship.timestamp) }}</p>
@@ -62,8 +62,8 @@ function withdraw() {
             <label>Hackatime:</label>
             <p>{{ formatDuration(ship.hackatimeSeconds) || "0:00" }} ({{ ship.hackatimeProjects?.join(", ") || "no projects" }})</p>
 
-            <label v-if="ship.overrideSeconds != null">Override:</label>
-            <p v-if="ship.overrideSeconds != null">{{ formatDuration(ship.overrideSeconds) }} ({{ ship.overrideReason || "no reason given" }})</p>
+            <label v-if="ship.overrideSeconds != null">Approved:</label>
+            <p v-if="ship.overrideSeconds != null">{{ formatDuration(ship.overrideSeconds) || "0:00" }} ({{ ship.overrideReason || "no deflation reason given" }})</p>
 
             <label v-if="ship.reviewedAt">Reviewed:</label>
             <p v-if="ship.reviewedAt">{{ formatTimestamp(ship.reviewedAt) }}{{ ship.review?.reviewer ? ` by ${ship.review.reviewer.email}` : "" }}</p>

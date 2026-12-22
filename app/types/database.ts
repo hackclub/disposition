@@ -15,17 +15,17 @@ export type Order = {
     address: Address
 }
 
-/* what shop/orders/[id].get.ts returns */
+/* what shop/orders/[id].get.ts returns. admins get the user's private fields (email, names, ...) and internalMessage on top */
 export type ServerOrder = {
     id: number,
-    user: User,
+    user: ServerUser,
     item: Item,
     quantity: number,
     status: OrderStatus,
     message: string,
-    adminMessage?: string,
+    internalMessage?: string | null,
     timestamp: Date
-    tracking?: string,
+    tracking?: string | null,
     shippingAddress: Address
 }
 
@@ -135,7 +135,9 @@ export type Request = {
     artist: string,
     media: Media,
     status: RequestStatus,
-    message?: string
+    message?: string,
+    username: string | null,
+    email: string | null
 }
 
 /* mirrors the project_badge enum in db/schema.ts */
@@ -192,6 +194,7 @@ export type Ship = {
     attachments: string[],
     hackatimeSeconds: number,
     status: ShipStatus,
+    changesRequested: boolean,
     timestamp: Date,
 
     // owner
@@ -295,7 +298,9 @@ export type AdminProjectRow = {
 export type AdminShipRow = {
     id: number,
     status: ShipStatus,
+    changesRequested: boolean,
     hackatimeSeconds: number,
+    overrideSeconds: number | null,
     update: boolean,
     withdrawnAt: Date | null,
     timestamp: Date,

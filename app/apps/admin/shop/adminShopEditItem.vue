@@ -14,9 +14,9 @@ const { data: item } = await useFetch<Item>(`/api/shop/items/${props.id}`, { key
 const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting } = useForm({
     validationSchema: toTypedSchema(z.object({
         image: z.instanceof(File, { message: "Please choose an image" }).optional(),
-        artist: z.string().optional().nullish(),
+        artist: z.string().trim().optional().nullish(),
         album: z.string().trim().min(1, "Album is required").optional(),
-        genre: z.string().optional().nullish(),
+        genre: z.string().trim().optional().nullish(),
         media: z.enum(["cd", "vinyl", "cassette", "other"]).optional(),
         price: z.number({ error: "Price is required" }).min(1, "Price must be at least 1").optional(),
         maxQuantity: z.number({ error: "Max quantity is required" }).int().min(1, "Max quantity must be at least 1").optional(),
@@ -35,7 +35,7 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         maxQuantity: item.value?.maxQuantity,
         description: item.value?.description,
         staffPick: item.value?.staffPickAt ? true : false,
-        urls: item.value?.urls,
+        urls: item.value?.urls?.length ? item.value.urls : [""],
         region: item.value?.region,
     },
 });
@@ -72,6 +72,14 @@ const hasChanges = computed(() => {
         [...region.value ?? []].sort().join() !== [...current.region].sort().join() ||
         JSON.stringify(cleaned) !== JSON.stringify(original)
     );
+});
+
+const canSubmit = computed(() => {
+    if (media.value !== "other") {
+        if (!artist.value?.trim()) return false;
+        if (!genre.value?.trim()) return false;
+    }
+    return true;
 });
 
 // genre dropdown bullshit
@@ -122,7 +130,7 @@ const onSubmit = handleSubmit(async (values) => {
 
 <template>
     <form class="content" v-if="admin" @submit.prevent="onSubmit">
-        <div class="horizontal">
+        <div class="horizontal top">
             <ImageUpload :window-id="instance.id" :src="`/images/${item?.image}`" :error="errors.image"
                 @image="(file) => setFieldValue('image', file)" />
             <div class="vertical fields">
@@ -161,7 +169,7 @@ const onSubmit = handleSubmit(async (values) => {
                 </select>
 
                 <label for="price">Price</label>
-                <input type="number" min="1" id="price" v-model.number="price" placeholder="Price" />
+                <PriceInput id="price" v-model="price" />
                 <span class="error" v-if="errors.price">{{ errors.price }}</span>
 
                 <template v-if="media == 'other'">
@@ -181,7 +189,7 @@ const onSubmit = handleSubmit(async (values) => {
                 ]" placeholder="No regions" />
                 <span class="error" v-if="errors.region">{{ errors.region }}</span>
 
-                <label for="staffPick" class="checkbox">
+                <label class="checkbox">
                     <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />
                     Staff pick
                 </label>
@@ -189,25 +197,24 @@ const onSubmit = handleSubmit(async (values) => {
         </div>
         <div class="vertical">
             <label for="description">Description</label>
-            <textarea id="description" class="description" v-model="description" placeholder="Description"></textarea>
+            <textarea id="description" class="description" v-model="description" placeholder="Description" maxlength="2048"></textarea>
 
-            <div class="horizontal">
-                <div class="vertical">
-                    <label>URLs</label>
-                    <template v-for="(_, i) in urls" :key="i">
-                        <div class="horizontal">
-                            <input v-model="urls![i]" type="url" />
-                            <button type="button" v-if="i === urls!.length - 1" @click="addUrl">+</button>
-                            <button type="button" v-else @click="removeUrl(i)">-</button>
-                        </div>
-                        <span class="error" v-if="errors[`urls[${i}]`]">{{ errors[`urls[${i}]`] }}</span>
-                    </template>
+            <label>URLs</label>
+            <template v-for="(_, i) in urls" :key="i">
+                <div class="horizontal url-row">
+                    <input v-model="urls![i]" type="text" inputmode="url" placeholder="https://..." />
+                    <button type="button" v-if="i === urls!.length - 1" @click="addUrl" title="Add another URL">+</button>
+                    <button type="button" v-else @click="removeUrl(i)" title="Remove this URL">-</button>
                 </div>
+                <span class="error" v-if="errors[`urls[${i}]`]">{{ errors[`urls[${i}]`] }}</span>
+            </template>
+        </div>
 
-                <div class="upload-div">
-                    <button type="submit" :disabled="isSubmitting || !hasChanges">Upload</button>
-                </div>
-            </div>
+        <!-- sticks to the bottom of the window, so the button is there without scrolling down to it -->
+        <div class="submit-bar">
+            <span class="hint" v-if="!canSubmit">Artist and genre are required</span>
+            <span class="hint" v-else-if="!hasChanges">Nothing changed yet</span>
+            <button type="submit" :disabled="isSubmitting || !hasChanges || !canSubmit">{{ isSubmitting ? "Saving..." : "Save" }}</button>
         </div>
     </form>
     <div v-else style="text-align: center;">
@@ -216,11 +223,42 @@ const onSubmit = handleSubmit(async (values) => {
 </template>
 
 <style scoped>
-.upload-div {
+.submit-bar {
+    position: sticky;
+    /* sticky counts from inside the window's 10px padding, this pulls it flush with the edge */
+    bottom: -10px;
+    margin: 0 -10px -10px -10px;
+    padding: 8px 10px;
+
     display: flex;
     justify-content: end;
-    align-items: end;
-    width: 100%;
+    align-items: center;
+    gap: 8px;
+
+    border-top: 2px solid var(--color-border-dark);
+    background-color: var(--color-bg-light);
+
+    .hint {
+        flex: 1;
+        font-size: 12px;
+        color: var(--color-gray-dark);
+    }
+}
+
+/* the image and the fields sit side by side, and stack once the window is too narrow for both */
+.top {
+    flex-wrap: wrap;
+    gap: 10px !important;
+
+    .fields {
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+}
+
+.url-row input {
+    flex: 1;
+    min-width: 0;
 }
 
 .description {
@@ -233,7 +271,6 @@ const onSubmit = handleSubmit(async (values) => {
 }
 
 .fields {
-    width: 100%;
     gap: 6px !important;
     /* best css oat */
 }

@@ -11,12 +11,13 @@ import NotificationCard from "~/components/cards/notification.vue";
 import MobileShell from '~/components/mobile/mobileShell.vue';
 import { APPS } from "~/utils/apps";
 import type { PrivateUser } from "~/types/database";
-import { onMounted, nextTick, computed } from "vue";
+import { onMounted, onBeforeUnmount, nextTick, computed } from "vue";
 
 const {
     windows,
     open,
     isTypeOpen,
+    fitAllToScreen,
 } = useWindowManager();
 
 const { isMobile } = useMobileMode();
@@ -30,6 +31,9 @@ const { showError } = useErrorHandler();
 const settings = useConfiguration("settings");
 const mounted = ref(false);
 const streamerMode = computed(() => mounted.value && settings.read("streamerMode") === true);
+
+onMounted(() => window.addEventListener("resize", fitAllToScreen));
+onBeforeUnmount(() => window.removeEventListener("resize", fitAllToScreen));
 
 onMounted(async () => {
     mounted.value = true;

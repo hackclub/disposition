@@ -5,6 +5,7 @@ import { sendNotification } from "~~/server/utils/notification";
 import { OrderAdminPatchBody, OrderPatchBody } from "~~/server/utils/shop/order";
 import { isAdmin } from "~~/server/utils/requireAdmin"
 import { queueRunway, syncRunwayCurrency, syncRunwayOrder } from "~~/server/utils/external/runway";
+import { isHcbLink, needsTracking, TRACKING_REQUIRED_MESSAGE } from "~~/shared/utils/tracking";
 
 const orderStatusLabels: Record<string, string> = {
     idle: "Idle",
@@ -25,11 +26,14 @@ export default defineEventHandler(async event => {
 
     const schema = admin ? OrderAdminPatchBody : OrderPatchBody;
     const parsed = schema.safeParse(Object.fromEntries(body));
-    if (!parsed.success) throw createError({
-        statusCode: 400,
-        message: "Invalid input",
-        data: z.flattenError(parsed.error),
-    });
+    if (!parsed.success) {
+        const flat = z.flattenError(parsed.error);
+        throw createError({
+            statusCode: 400,
+            message: Object.values(flat.fieldErrors).flat()[0] ?? "Invalid input",
+            data: flat,
+        });
+    }
     
     const [order] = await db.select({ user: shopOrders.user }).from(shopOrders)
         .where(eq(shopOrders.id, id));
@@ -46,6 +50,16 @@ export default defineEventHandler(async event => {
             .for("update");
         if (!existing) throw createError({ statusCode: 404, message: "Order not found" });
         if (!admin && parsed.data.status == "cancelled" && existing.status != "idle") throw createError({ statusCode: 409, message: "Only idle orders can be cancelled." });
+
+        // fulfilling, or touching the tracking of a fulfilled order, has to leave a link behind.
+        // saving notes on an older fulfilled order that never got one still works
+        if (admin) {
+            const data = parsed.data as z.infer<typeof OrderAdminPatchBody>;
+            const fulfilling = data.status === "fulfilled" && existing.status !== "fulfilled";
+            const tracking = "tracking" in data ? data.tracking : existing.tracking;
+            if ((fulfilling || "tracking" in data) && needsTracking(data.status ?? existing.status, tracking))
+                throw createError({ statusCode: 400, message: TRACKING_REQUIRED_MESSAGE });
+        }
 
         if (Object.keys(parsed.data).length) await tx.update(shopOrders)
             .set(parsed.data)
@@ -90,18 +104,23 @@ export default defineEventHandler(async event => {
                 .where(eq(shopItems.id, existing.item));
 
             const lines: string[] = [];
-            if (item) lines.push(`📀 ${item.album} by ${item.artist}`);
+            if (item) lines.push(item.artist ? `📀 ${item.album} by ${item.artist}` : `📦 ${item.album}`);
             if (newStatus) lines.push(`ℹ️ Status: ${orderStatusLabels[newStatus] ?? newStatus}`);
-            if (newTracking) lines.push(`🚚 Tracking: ${newTracking}`);
+            if (newTracking) lines.push(isHcbLink(newTracking) ? `💳 Sent as an HCB grant: ${newTracking}` : `🚚 Tracking: ${newTracking}`);
             if (refunded) lines.push(refunded > 0 ? `🪙 Refunded ${refunded} coins` : `🪙 Charged ${-refunded} coins`);
 
-            await sendNotification({
-                title: newStatus
-                    ? `Order #${id}: ${orderStatusLabels[newStatus] ?? newStatus}`
-                    : `Order #${id} updated`,
-                description: lines.join("\n"),
-                user: existing.user
-            });
+            // the order is already saved by now, so a slack dm that fails shouldn't make the save look failed
+            try {
+                await sendNotification({
+                    title: newStatus
+                        ? `Order #${id}: ${orderStatusLabels[newStatus] ?? newStatus}`
+                        : `Order #${id} updated`,
+                    description: lines.join("\n"),
+                    user: existing.user
+                });
+            } catch (err) {
+                console.error("[shop] failed to send order notification:", err);
+            }
         }
     }
 
