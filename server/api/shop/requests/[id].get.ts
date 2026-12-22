@@ -1,10 +1,12 @@
 import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { shopRequests, users } from "~~/db/schema";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { getPermissions } from "~~/server/utils/user/permissions"
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { permissions } = await getPermissions(event);
+    const admin = permissions.includes("requests");
 
     const id = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),
@@ -20,5 +22,5 @@ export default defineEventHandler(async event => {
         throw createError({ statusCode: 404, message: "Request not found" });
     }
 
-    return { ...row.request, username: row.username, email: row.email };
+    return { ...row.request, username: row.username, email: permissions.includes("pii") || row.request.user === session.user.id ? row.email : null };
 });

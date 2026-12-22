@@ -5,12 +5,12 @@ import { like } from "drizzle-orm";
 import { db } from "~~/server/utils/db";
 
 function getPrivateUserColumns() {
-    const { system, hackatimeToken, ...privateUserColumns } = getTableColumns(users);
+    const { system, hackatimeToken, permissions, ...privateUserColumns } = getTableColumns(users);
     return privateUserColumns
 }
 
 function getPublicUserColumns() {
-    const { onboardedAt, system, hackatimeToken, email, firstName, lastName, legalLastName, legalFirstName, birthday, phoneNumber, yswsEligible, verificationStatus, hackatimeId, ...publicUserColumns } = getTableColumns(users);
+    const { onboardedAt, system, hackatimeToken, email, firstName, lastName, legalLastName, legalFirstName, birthday, phoneNumber, yswsEligible, verificationStatus, hackatimeId, permissions, ...publicUserColumns } = getTableColumns(users);
     return publicUserColumns;
 }
 

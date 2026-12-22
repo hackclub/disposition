@@ -2,11 +2,12 @@ import { notifications, users } from "~~/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import * as z from "zod";
 import type { Notification, NotificationType } from "~~/server/utils/notification";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { hasPermissions } from "~~/server/utils/user/permissions"
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
-    const userId = await resolveUserScope(event, session.user.id);
+    const session = await requireUserSession(event);
+    const { value: admin } = await hasPermissions(event, ["notifications"]);
+    const userId = await resolveUserScope(event, session.user.id, "notifications");
 
     const { readFilter } = await getValidatedQuery(event, z.object({
         readFilter: z.coerce.string().optional().default("unread"),

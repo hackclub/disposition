@@ -13,6 +13,7 @@ export default defineNitroPlugin(async () => {
         yswsEligible: false,
         verificationStatus: "verified",
         system: true,
+        permissions: [],
     };
 
     await db.insert(users).values(user).onConflictDoNothing({ target: users.hcaId });

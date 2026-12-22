@@ -1,4 +1,4 @@
-// an order's tracking is always a link: the carrier's tracking page, or the hcb grant
+// an order's tracking is always a link: the carrier's tracking page, or the hcb granted
 // for orders that were fulfilled with a fallback grant instead of a package
 
 export const TRACKING_LINK_MESSAGE = "Tracking has to be a link (https://...): the carrier's tracking page, or the HCB grant";

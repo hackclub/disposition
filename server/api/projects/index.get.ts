@@ -10,7 +10,7 @@ const allProjectsMask = Object.fromEntries(
 export default defineEventHandler(async event => {
     const session = await requireUserSession(event);
     // ?user=all (admins) lists everything, ?user=<hcaId> (admins) lists someone else's
-    const userId = await resolveUserScope(event, session.user.id);
+    const userId = await resolveUserScope(event, session.user.id, "projects");
 
     // admin overview: every project, deleted ones included. no hackatime here, that'd be one api call per project
     if (!userId) {

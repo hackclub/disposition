@@ -2,12 +2,12 @@ import * as z from "zod";
 import { sql, type SQL } from "drizzle-orm";
 import { shopItems } from "~~/db/schema";
 import { db } from "~~/server/utils/db";
-import { requireAdmin } from "~~/server/utils/requireAdmin";
+import { requirePermissions } from "~~/server/utils/user/permissions";
 import { validateImage, ItemPostBody } from "~~/server/utils/shop/item";
 import { sendShopUpdate } from "~~/server/utils/external/slack";
 
 export default defineEventHandler(async event => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["items"]);
 
     const form = await readFormData(event);
     const parsed = ItemPostBody.safeParse(Object.fromEntries(form));

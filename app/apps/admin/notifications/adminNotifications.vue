@@ -6,9 +6,10 @@ import type { Notification } from '~/types/notification';
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
 const session = await useUserSession();
-const admin = await isAdmin();
+const can = { notifications: hasPermissions(["notifications"]), announcements: hasPermissions(["announcements"]) };
+const admin = can.notifications || can.announcements;
 if (!admin) manager.close(props.instance.id);
-let currentTab = ref<string>("notifications");
+let currentTab = ref<string>(can.notifications ? "notifications" : "announcements");
 
 const announcements = ref<Notification[]>([]);
 const allAnnouncements = ref<Notification[]>([]);
@@ -35,8 +36,8 @@ async function loadAnnouncements() {
     if (!announcementAuthor.value) allAnnouncements.value = result;
 }
 
-if (admin) {
-    await loadAnnouncements();
+if (can.announcements) await loadAnnouncements();
+if (can.notifications) {
     notifications.value = await $fetch<Notification[]>("/api/notifications?user=all");
 }
 
@@ -55,8 +56,8 @@ watch(announcementAuthor, loadAnnouncements);
             </div>
 
             <div class="tabs">
-                <button :class="{ active: currentTab === 'notifications' }" @click="currentTab = 'notifications'">Notifications</button>
-                <button :class="{ active: currentTab === 'announcements' }" @click="currentTab = 'announcements'">Announcements</button>
+                <button v-if="can.notifications" :class="{ active: currentTab === 'notifications' }" @click="currentTab = 'notifications'">Notifications</button>
+                <button v-if="can.announcements" :class="{ active: currentTab === 'announcements' }" @click="currentTab = 'announcements'">Announcements</button>
             </div>
             <div class="spacer"></div>
         </div>

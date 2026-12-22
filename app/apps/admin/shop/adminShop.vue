@@ -5,29 +5,31 @@ import type { Item, ServerOrder, Request } from "~/types/database";
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
-const admin = await isAdmin();
+const can = { orders: hasPermissions(["orders"]), requests: hasPermissions(["requests"]), items: hasPermissions(["items"]) };
+const pii = hasPermissions(["pii"]);
+const admin = can.orders || can.requests || can.items;
 if (!admin) manager.close(props.instance.id);
 
 type Tab = "items" | "orders" | "requests";
-const currentTab = ref<Tab>("orders");
+const currentTab = ref<Tab>(can.orders ? "orders" : can.requests ? "requests" : "items");
 const search = ref("");
 
 const orderStatus = ref("");
 const requestStatus = ref("");
 
 const [{ data: items, status: itemsLoading }, { data: orders, status: ordersLoading }, { data: requests, status: requestsLoading }] = await Promise.all([
-    useFetch<Item[]>("/api/shop/items/", { key: "admin-shop-items", default: () => [], immediate: admin }),
+    useFetch<Item[]>("/api/shop/items/", { key: "admin-shop-items", default: () => [], immediate: can.items }),
     useFetch<ServerOrder[]>("/api/shop/orders", {
         key: "admin-shop-orders",
         query: computed(() => ({ user: "all", status: orderStatus.value || undefined })),
         default: () => [],
-        immediate: admin
+        immediate: can.orders
     }),
     useFetch<Request[]>("/api/shop/requests", {
         key: "admin-shop-requests",
         query: computed(() => ({ user: "all", status: requestStatus.value || undefined })),
         default: () => [],
-        immediate: admin
+        immediate: can.requests
     }),
 ]);
 
@@ -50,7 +52,7 @@ function itemName(item: { album: string, artist?: string | null, media: string }
 }
 
 function refresh() {
-    refreshNuxtData(["admin-shop-items", "admin-shop-orders", "admin-shop-requests"]);
+    refreshNuxtData((["items", "orders", "requests"] as const).filter(tab => can[tab]).map(tab => `admin-shop-${tab}`));
 }
 
 function deleteItem(id: number) {
@@ -75,9 +77,9 @@ function deleteItem(id: number) {
             </div>
 
             <div class="tabs">
-                <button :class="{ active: currentTab === 'orders' }" @click="currentTab = 'orders'">Orders ({{ orders.length }})</button>
-                <button :class="{ active: currentTab === 'requests' }" @click="currentTab = 'requests'">Requests ({{ requests.length }})</button>
-                <button :class="{ active: currentTab === 'items' }" @click="currentTab = 'items'">Items ({{ items.length }})</button>
+                <button v-if="can.orders" :class="{ active: currentTab === 'orders' }" @click="currentTab = 'orders'">Orders ({{ orders.length }})</button>
+                <button v-if="can.requests" :class="{ active: currentTab === 'requests' }" @click="currentTab = 'requests'">Requests ({{ requests.length }})</button>
+                <button v-if="can.items" :class="{ active: currentTab === 'items' }" @click="currentTab = 'items'">Items ({{ items.length }})</button>
             </div>
             <div class="spacer"></div>
         </div>
@@ -85,7 +87,7 @@ function deleteItem(id: number) {
         <template v-if="admin">
             <div class="toolbar">
                 <input type="text" class="search" v-model="search"
-                    :placeholder="currentTab === 'items' ? 'Search album, artist, genre...' : 'Search id, item, user, email...'"
+                    :placeholder="currentTab === 'items' ? 'Search album, artist, genre...' : `Search id, item, user${pii ? ', email' : ''}...`"
                     @keydown.esc="search = ''" />
 
                 <template v-if="currentTab === 'orders'">
@@ -138,7 +140,7 @@ function deleteItem(id: number) {
                             <td>{{ order.quantity }}</td>
                             <td>
                                 <a @click.stop="manager.open('profile', { id: order.user.hcaId })">@{{ order.user.username }}</a>
-                                <div class="muted streamer-sensitive">{{ order.user.email }}</div>
+                                <div v-if="pii" class="muted streamer-sensitive">{{ order.user.email }}</div>
                             </td>
                             <td><span class="badge" :class="order.status">{{ order.status }}</span></td>
                             <td>
@@ -171,7 +173,7 @@ function deleteItem(id: number) {
                             <td>{{ request.media }}</td>
                             <td>
                                 <a @click.stop="manager.open('profile', { id: request.user })">@{{ request.username ?? request.user }}</a>
-                                <div class="muted streamer-sensitive">{{ request.email }}</div>
+                                <div v-if="pii" class="muted streamer-sensitive">{{ request.email }}</div>
                             </td>
                             <td><span class="badge" :class="request.status">{{ request.status }}</span></td>
                             <td>{{ formatTimestamp(request.timestamp) }}</td>

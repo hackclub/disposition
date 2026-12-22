@@ -12,6 +12,7 @@ const { loggedIn } = useUserSession();
 
 const showBuddies = ref(read("showBuddies"));
 const streamerMode = ref(read("streamerMode"));
+const showSnow = ref(read("showSnow"));
 
 function resetOnboarding() {
     manager.dialogBox("Redo onboarding?", "Do you want to go through onboarding again? Your account, profile and projects stay as they are.", async (result: boolean) => {
@@ -75,7 +76,8 @@ function handleImageFile(file: File) {
 
             <div class="tabs">
                 <button :class="{ active: currentTab === 'general' }" @click="currentTab = 'general'">General</button>
-                <button :class="{ active: currentTab === 'appearance' }" @click="currentTab = 'appearance'">Appearance</button>
+                <button :class="{ active: currentTab === 'appearance' }"
+                    @click="currentTab = 'appearance'">Appearance</button>
             </div>
             <div class="spacer"></div>
         </div>
@@ -95,12 +97,14 @@ function handleImageFile(file: File) {
                 <div class="general-actions">
                     <button @click="manager.open('cutscene')">Watch the intro cutscene again</button>
                     <button v-if="loggedIn && pastLaunch()" @click="resetOnboarding">Redo onboarding</button>
-                    <button v-if="loggedIn" @click="navigateTo('/oauth', { external: true })">Reauthenticate with Hack Club Auth</button>
-                    <button v-if="loggedIn" @click="navigateTo('/oauth-hackatime', { external: true })">Reauthenticate with Hackatime</button>
+                    <button v-if="loggedIn" @click="navigateTo('/oauth', { external: true })">Reauthenticate with Hack
+                        Club Auth</button>
+                    <button v-if="loggedIn" @click="navigateTo('/oauth-hackatime', { external: true })">Reauthenticate
+                        with Hackatime</button>
                 </div>
             </div>
 
-            <div v-if="currentTab == 'appearance'">
+            <div v-if="currentTab == 'appearance'" class="appearance">
                 <span class="wallpaper">
                     <h2>Wallpaper</h2>
                     <p>Add a little spark to your desktop when browsing through Disposition :)</p>
@@ -117,12 +121,31 @@ function handleImageFile(file: File) {
                         <p>Or drag and drop your image in here</p>
                     </div>
                 </span>
+
+                <div class="divider"></div>
+
+                <label>
+                    <input type="checkbox" v-model="showSnow" @change="save('showSnow', showSnow)" />
+                    Show snow effect
+                </label>
             </div>
         </div>
     </div>
 </template>
 
 <style scoped>
+.appearance {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.divider {
+    width: 100%;
+    height: 1px;
+    background-color: var(--color-gray-medium);
+}
+
 .main {
     padding: 10px;
 }
@@ -166,30 +189,30 @@ function handleImageFile(file: File) {
 }
 
 .tabs {
-	display: flex;
-	flex-direction: row;
-	gap: 5px;
-	padding-left: 5px;
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    padding-left: 5px;
 
-	button {
-		height: 26px;
-		padding: 0 12px;
-		font-size: 13px;
-		background-color: var(--color-bg-light);
-		border: 1px solid var(--color-border-light);
-		border-bottom: none;
-		border-radius: 0;
-		border-top-left-radius: 5px;
-		border-top-right-radius: 5px;
+    button {
+        height: 26px;
+        padding: 0 12px;
+        font-size: 13px;
+        background-color: var(--color-bg-light);
+        border: 1px solid var(--color-border-light);
+        border-bottom: none;
+        border-radius: 0;
+        border-top-left-radius: 5px;
+        border-top-right-radius: 5px;
 
-		user-select: none;
-		cursor: pointer;
+        user-select: none;
+        cursor: pointer;
 
-		&.active {
-			border-color: var(--color-border-dark);
-			font-weight: 700;
-		}
-	}
+        &.active {
+            border-color: var(--color-border-dark);
+            font-weight: 700;
+        }
+    }
 }
 
 .logo {

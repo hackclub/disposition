@@ -1,0 +1,2 @@
+CREATE TYPE "public"."permissions" AS ENUM('rsvps', 'projects', 'ships', 'devlogs', 'items', 'requests', 'orders', 'notifications', 'announcements', 'pii');--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "permissions" "permissions"[] DEFAULT '{}' NOT NULL;

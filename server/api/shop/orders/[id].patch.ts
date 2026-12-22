@@ -3,7 +3,7 @@ import * as z from "zod";
 import { balanceEvents, shopItems, shopOrders, users } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { OrderAdminPatchBody, OrderPatchBody } from "~~/server/utils/shop/order";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { hasPermissions } from "~~/server/utils/user/permissions"
 import { queueRunway, syncRunwayCurrency, syncRunwayOrder } from "~~/server/utils/external/runway";
 import { isHcbLink, needsTracking, TRACKING_REQUIRED_MESSAGE } from "~~/shared/utils/tracking";
 
@@ -15,8 +15,8 @@ const orderStatusLabels: Record<string, string> = {
 };
 
 export default defineEventHandler(async event => {
-    await requireUserSession(event);
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { value: admin } = await hasPermissions(event, ["orders"]);
 
     const id = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),

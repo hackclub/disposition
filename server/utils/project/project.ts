@@ -162,6 +162,19 @@ function getPrivateShipColumns() {
 export const publicShipColumns = getPublicShipColumns()
 export const privateShipColumns = getPrivateShipColumns()
 
+export const AIRTABLE_ERROR_HIDDEN = "Airtable sync failed, someone with the pii permission can see why";
+
+// ari's review has the reviewer's email in it, and airtable's errors can quote the address or birthday we sent
+export function hideShipPii<T extends object>(ship: T, pii: boolean): T {
+    if (pii) return ship;
+    const { review, airtableError } = ship as Partial<typeof ships.$inferSelect>;
+    return {
+        ...ship,
+        ...(review?.reviewer && { review: { ...review, reviewer: { slack_id: review.reviewer.slack_id } } }),
+        ...(airtableError && { airtableError: AIRTABLE_ERROR_HIDDEN }),
+    };
+}
+
 export const ShipPostBody = z.object({
     project: z.coerce.number().int().min(1),
     description: z.string().trim().min(1),

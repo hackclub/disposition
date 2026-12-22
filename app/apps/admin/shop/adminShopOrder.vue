@@ -3,7 +3,8 @@ import type { WindowInstance } from '~/types/window';
 import type { ServerOrder, OrderStatus } from "~/types/database";
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["orders"]);
+const pii = hasPermissions(["pii"]);
 if (!admin) manager.close(props.instance.id);
 
 const { data: order } = await useFetch<ServerOrder>(`/api/shop/orders/${props.id}`, { key: `admin-shop-order-${props.id}`, immediate: admin });
@@ -112,7 +113,7 @@ async function save() {
             </div>
 
             <div class="horizontal">
-                <fieldset class="fields">
+                <fieldset v-if="pii" class="fields">
                     <legend>Ship to</legend>
 
                     <p class="address streamer-sensitive">{{ address }}</p>
@@ -127,19 +128,21 @@ async function save() {
                     <b>User</b>
                     <p><a @click="manager.open('profile', { id: order.user.hcaId })">@{{ order.user.username }}</a></p>
 
-                    <b>Name</b>
-                    <p class="streamer-sensitive">{{ order.user.firstName }} {{ order.user.lastName }}</p>
+                    <template v-if="pii">
+                        <b>Name</b>
+                        <p class="streamer-sensitive">{{ order.user.firstName }} {{ order.user.lastName }}</p>
 
-                    <template v-if="order.user.legalFirstName || order.user.legalLastName">
-                        <b>Legal name</b>
-                        <p class="streamer-sensitive">{{ order.user.legalFirstName }} {{ order.user.legalLastName }}</p>
+                        <template v-if="order.user.legalFirstName || order.user.legalLastName">
+                            <b>Legal name</b>
+                            <p class="streamer-sensitive">{{ order.user.legalFirstName }} {{ order.user.legalLastName }}</p>
+                        </template>
+
+                        <b>Email</b>
+                        <p class="streamer-sensitive"><a :href="`mailto:${order.user.email}`">{{ order.user.email }}</a></p>
+
+                        <b>Verified</b>
+                        <p>{{ order.user.verificationStatus }}</p>
                     </template>
-
-                    <b>Email</b>
-                    <p class="streamer-sensitive"><a :href="`mailto:${order.user.email}`">{{ order.user.email }}</a></p>
-
-                    <b>Verified</b>
-                    <p>{{ order.user.verificationStatus }}</p>
 
                     <b>Slack ID</b>
                     <p>{{ order.user.slackId }}</p>

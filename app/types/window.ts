@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import type { Permission } from '~~/shared/types/auth';
 
 export type WindowInstance = {
     id: string; // actual random id
@@ -42,7 +43,7 @@ export type AppDef = {
     hiddenUntilSignedIn?: Boolean,
     hiddenUntilLaunch?: Boolean,
     hiddenAfterLaunch?: Boolean,
-    hiddenUnlessAdmin?: Boolean,
+    hiddenUnlessPermissions?: Permission[], // having any one of these is enough
 
     fullscreen?: boolean,
     wallpaper?: string,

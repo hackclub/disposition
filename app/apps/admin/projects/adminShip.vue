@@ -3,7 +3,8 @@ import type { WindowInstance } from '~/types/window';
 import type { ServerShip } from "~/types/database";
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, projectId: number, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["ships"]);
+const canSeeProjects = hasPermissions(["projects"]);
 if (!admin) manager.close(props.instance.id);
 
 const { data: ship } = await useFetch<ServerShip>(`/api/projects/${props.projectId}/ships/${props.id}`, { key: `admin-ship-${props.id}`, immediate: admin });
@@ -45,7 +46,7 @@ function withdraw() {
     <div class="content" v-if="admin && ship">
         <div class="vertical fields">
             <label>Project:</label>
-            <p><a @click="manager.open('admin_project', { id: ship.project.id })">{{ ship.project.title }}</a> ({{ ship.project.id }}){{ ship.project.deletedAt ? " (deleted)" : "" }}</p>
+            <p><a @click="manager.open(canSeeProjects ? 'admin_project' : 'project', { id: ship.project.id })">{{ ship.project.title }}</a> ({{ ship.project.id }}){{ ship.project.deletedAt ? " (deleted)" : "" }}</p>
 
             <label>User:</label>
             <p><a @click="manager.open('profile', { id: ship.user.hcaId })">@{{ ship.user.username }}</a> ({{ ship.user.hcaId }})</p>
@@ -66,7 +67,7 @@ function withdraw() {
             <p v-if="ship.overrideSeconds != null">{{ formatDuration(ship.overrideSeconds) || "0:00" }} ({{ ship.overrideReason || "no deflation reason given" }})</p>
 
             <label v-if="ship.reviewedAt">Reviewed:</label>
-            <p v-if="ship.reviewedAt">{{ formatTimestamp(ship.reviewedAt) }}{{ ship.review?.reviewer ? ` by ${ship.review.reviewer.email}` : "" }}</p>
+            <p v-if="ship.reviewedAt">{{ formatTimestamp(ship.reviewedAt) }}{{ ship.review?.reviewer ? ` by ${ship.review.reviewer.email ?? ship.review.reviewer.slack_id ?? "unknown"}` : "" }}</p>
 
             <label v-if="ship.status === 'accepted'">Airtable:</label>
             <p v-if="ship.status === 'accepted'">{{ ship.airtableError ? `failed: ${ship.airtableError}` : ship.airtableSyncedAt ? `synced ${formatTimestamp(ship.airtableSyncedAt)}` : "not synced" }}</p>

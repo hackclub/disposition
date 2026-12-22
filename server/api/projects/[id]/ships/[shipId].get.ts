@@ -1,11 +1,13 @@
 import { and, eq, getTableColumns } from "drizzle-orm";
 import * as z from "zod";
 import { ships } from "~~/db/schema";
-import { privateShipColumns } from "~~/server/utils/project/project";
-import { isAdmin } from "~~/server/utils/requireAdmin";
+import { hideShipPii, privateShipColumns } from "~~/server/utils/project/project";
+import { getPermissions } from "~~/server/utils/user/permissions";
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { permissions } = await getPermissions(event);
+    const admin = permissions.includes("ships");
     const { id, shipId } = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),
         shipId: z.coerce.number().int().positive(),
@@ -31,5 +33,5 @@ export default defineEventHandler(async event => {
         message: "Ship not found"
     });
 
-    return ship;
+    return hideShipPii(ship, permissions.includes("pii"));
 })

@@ -3,7 +3,7 @@ import * as z from "zod";
 import { notifications } from "~~/db/schema";
 
 export default defineEventHandler(async event => {
-    const session = await requireAdmin(event);
+    const session = await requirePermissions(event, ["notifications"]);
 
     const form = await readFormData(event);
     const parsed = NotificationPostBody.safeParse(Object.fromEntries(form));

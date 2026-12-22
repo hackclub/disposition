@@ -1,9 +1,12 @@
 import { getTableColumns, eq, isNull, and } from "drizzle-orm";
 import { ships, projects } from "~~/db/schema";
+import { hideShipPii } from "~~/server/utils/project/project";
 import * as z from "zod";
+import { hasPermissions, requirePermissions } from "~~/server/utils/user/permissions";
 
 export default defineEventHandler(async event => {
-    const session = await requireAdmin(event);
+    await requirePermissions(event, ["ships"]);
+    const { value: pii } = await hasPermissions(event, ["pii"]);
     const { user } = await getValidatedQuery(event, z.object({
         user: z.string().optional(),
     }).parse);
@@ -17,5 +20,5 @@ export default defineEventHandler(async event => {
             user ? eq(projects.author, user) : undefined,
         ));
 
-    return result;
+    return result.map(ship => hideShipPii(ship, pii));
 })

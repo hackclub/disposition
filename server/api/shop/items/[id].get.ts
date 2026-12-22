@@ -1,14 +1,12 @@
-import { isAdmin } from "#imports"
 import { eq } from "drizzle-orm";
 import { shopItems } from "~~/db/schema";
 import { getAlbumInfo } from "~~/server/utils/external/lastfm";
 import { getReleaseInfo } from "~~/server/utils/external/musicbrainz";
 import * as z from "zod";
+import { hasPermissions } from "~~/server/utils/user/permissions";
 
 export default defineEventHandler(async event => {
-    const session = await getUserSession(event);
-    const slackId = session.user?.slackId;
-    const admin = !!slackId && useRuntimeConfig().public.adminIds.includes(slackId);
+    const { value: admin } = await hasPermissions(event, ["items"]);
 
     // i love typescript
     const id = await getValidatedRouterParams(event, z.object({

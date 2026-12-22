@@ -75,7 +75,6 @@ export default defineNuxtConfig({
 
 		public: {
 			baseUrl: process.env.BASE_URL,
-			adminIds: JSON.parse(process.env.ADMIN_IDS ?? '[]'),
 			startDate: Number(process.env.START_DATE ?? 0),
 
 			defaultConfig: {
@@ -88,9 +87,10 @@ export default defineNuxtConfig({
 				settings: {
 					showBuddies: true,
 					streamerMode: false,
+					showSnow: true,
 
 					wallpaperSource: "/wallpaper/default.png",
-					configVersion: "1.0.3"
+					configVersion: "1.0.4"
 				}
 			},
 

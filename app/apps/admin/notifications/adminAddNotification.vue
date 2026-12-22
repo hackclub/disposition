@@ -7,7 +7,7 @@ import * as z from "zod";
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["notifications"]);
 if (!admin) manager.close(props.instance.id);
 
 const { defineField, errors, handleSubmit, isSubmitting } = useForm({

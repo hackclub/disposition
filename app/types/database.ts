@@ -15,7 +15,7 @@ export type Order = {
     address: Address
 }
 
-/* what shop/orders/[id].get.ts returns. admins get the user's private fields (email, names, ...) and internalMessage on top */
+/* what shop/orders/[id].get.ts returns. the orders permission adds internalMessage, pii adds the user's private fields (email, names, ...) and the address */
 export type ServerOrder = {
     id: number,
     user: ServerUser,
@@ -215,7 +215,7 @@ export type Ship = {
     review?: {
         audit_note?: string,
         justification?: { technical_features?: string, lapse_links?: string, deflation_reason?: string },
-        reviewer?: { email: string, slack_id: string | null },
+        reviewer?: { email?: string, slack_id: string | null }, // email needs pii
     } | null,
     airtableRecordId?: string | null,
     airtableSyncedAt?: Date | null,

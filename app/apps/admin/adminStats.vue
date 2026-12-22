@@ -3,7 +3,7 @@ import type { WindowInstance } from '~/types/window';
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["rsvps"]);
 if (!admin) manager.close(props.instance.id);
 
 interface RsvpStats {
@@ -31,8 +31,8 @@ if (admin) info.value = await $fetch<RsvpStats>("/api/rsvps/stats");
         </div>
 
         <div class="main">
-            <AuthState v-slot="{ loggedIn, user }">
-                <div v-if="loggedIn && $config.public.adminIds.includes(user!.slackId) && info" class="flex">
+            <AuthState v-slot="{ loggedIn }">
+                <div v-if="loggedIn && admin && info" class="flex">
                     <span>
                         <h1>RSVP's total</h1>
                         <p class="data">{{ info.total }}</p>

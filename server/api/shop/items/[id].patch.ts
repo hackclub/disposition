@@ -1,4 +1,4 @@
-import { requireAdmin } from "~~/server/utils/requireAdmin"
+import { requirePermissions } from "~~/server/utils/user/permissions"
 import * as z from "zod";
 import { shopItems } from "~~/db/schema";
 import { eq, sql } from "drizzle-orm";
@@ -9,7 +9,7 @@ import { sendShopUpdate } from "~~/server/utils/external/slack";
 const PatchBody = ItemPostBody.partial();
 
 export default defineEventHandler(async event => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["items"]);
     
     // i love typescript
     const id = await getValidatedRouterParams(event, z.object({

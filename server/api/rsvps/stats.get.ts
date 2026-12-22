@@ -1,10 +1,10 @@
 import { count, gte, sql } from "drizzle-orm";
 import { rsvps } from "~~/db/schema";
 import { db } from "~~/server/utils/db";
-import { requireAdmin } from "~~/server/utils/requireAdmin";
+import { requirePermissions } from "~~/server/utils/user/permissions";
 
 export default defineEventHandler(async (event) => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["rsvps"]);
 
     // ok from now on we should only have admins access ts
     const [{ total } = { total: 0 }] = await db

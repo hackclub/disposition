@@ -3,7 +3,7 @@ import * as z from "zod";
 import { announcements } from "~~/db/schema";
 
 export default defineEventHandler(async event => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["announcements"]);
 
     const id = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),

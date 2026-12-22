@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { devlogComments, devlogs } from "~~/db/schema";
 import { devlogRouteParams } from "~~/server/utils/project/devlog";
-import { isAdmin } from "~~/server/utils/requireAdmin";
+import { hasPermissions } from "~~/server/utils/user/permissions";
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { value: admin } = await hasPermissions(event, ["devlogs"]);
 
     const { id, devlogId } = await getValidatedRouterParams(event, devlogRouteParams.parse);
     const { devlog } = await getDevlog(id, devlogId);

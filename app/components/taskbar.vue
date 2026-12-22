@@ -65,7 +65,7 @@ onUnmounted(() => clearInterval(timer));
     </div>
 </template>
 
-<style>
+<style scoped>
 .divider {
     height: 100%;
     width: 2px;
