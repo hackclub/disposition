@@ -3,12 +3,12 @@
 	"type": "module",
 	"private": true,
 	"scripts": {
-		"build": "nuxt build",
-		"dev": "nuxt dev",
-		"generate": "nuxt generate",
-		"preview": "nuxt preview",
-		"postinstall": "nuxt prepare",
-		"typecheck": "nuxi typecheck",
+		"build": "bun --run nuxt build",
+		"dev": "bun --run nuxt dev",
+		"generate": "bun --run nuxt generate",
+		"preview": "bun --run nuxt preview",
+		"postinstall": "bun --run nuxt prepare",
+		"typecheck": "bun --run nuxi typecheck",
 		"test": "tsx --tsconfig .nuxt/tsconfig.server.json --test tests/*.test.ts"
 	},
 	"dependencies": {
@@ -35,7 +35,7 @@
 	"devDependencies": {
 		"@golar/vue": "^0.1.11",
 		"@nuxthub/core": "0.10.12",
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.12",
 		"@types/pg": "^8.23.1",
 		"drizzle-kit": "0.31.11",
 		"golar": "^0.1.11",
@@ -47,5 +47,10 @@
 	"engines": {
 		"node": "24.x"
 	},
-	"packageManager": "pnpm@12.15.0"
+	"packageManager": "pnpm@12.15.0",
+	"workspaces": ["."],
+	"trustedDependencies": [
+		"better-sqlite3",
+		"esbuild"
+	]
 }

@@ -12,6 +12,14 @@ export const projectBadge = pgEnum("project_badge", [
 	"harmonic"
 ])
 
+export const permissions = pgEnum("permissions", [
+	"shop",
+	"rsvps",
+	"projects",
+	"shop",
+	"pii",
+]);
+
 export const users = pgTable("users", {
 	hcaId: varchar("hca_id", { length: 16 }).primaryKey(),
 	email: varchar({ length: 255 }).notNull(),
@@ -38,6 +46,7 @@ export const users = pgTable("users", {
 	// really sensitive info that should only stay on the server
 	hackatimeToken: text("hackatime_token"),
 	system: boolean().notNull().default(false),
+	permissions: permissions().notNull().array().default([]),
 },
 	(table) => [
 		unique("users_slack_id_unique").on(table.slackId),
