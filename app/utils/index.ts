@@ -3,6 +3,7 @@ import { parseMarkdown } from 'comark';
 import { renderMarkdown } from 'comark/render';
 import security from 'comark/plugins/security';
 import { defineMarkdownComponent } from '@comark/vue';
+import type { Permission } from '~~/shared/types/auth';
 
 export const Markdown = defineMarkdownComponent({
     name: 'Markdown',
@@ -11,9 +12,11 @@ export const Markdown = defineMarkdownComponent({
     })],
 });
 
-export function isAdmin(): boolean {
+export function hasPermissions(perms: Permission[]): boolean {
     const { loggedIn, user } = useUserSession();
-    return (loggedIn.value && useRuntimeConfig().public.adminIds.includes(user.value!.slackId))
+    if(!loggedIn.value) return false;
+    if(!user.value) return false;
+    return perms.every(perm => !!user.value?.permissions?.includes(perm));
 }
 
 // time functions

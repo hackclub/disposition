@@ -4,7 +4,7 @@ import { balanceEvents } from "~~/db/schema";
 import { queueRunway, syncRunwayCurrency } from "~~/server/utils/external/runway";
 
 export default defineEventHandler(async event => {
-    const session = await requireAdmin(event);
+    const session = await requirePermissions(event, ["orders"]);
 
     const form = await readFormData(event);
     const parsed = BalanceEventPostBody.safeParse(Object.fromEntries(form));

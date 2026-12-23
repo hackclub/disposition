@@ -93,7 +93,7 @@ async function callback(event: H3Event) {
     // create or update user row
     const [existing] = await db.select().from(users).where(eq(users.hcaId, identity.id));
 
-    if (!existing && !config.public.adminIds.includes(identity.slack_id)) {
+    if (!existing) {
         if (!identity.ysws_eligible) {
             throw createError({
                 statusCode: 403,

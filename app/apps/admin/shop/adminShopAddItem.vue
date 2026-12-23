@@ -8,7 +8,7 @@ import type { Request } from '~/types/database';
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, prefill?: Pick<Request, "artist" | "album" | "media"> }>()
 const emit = defineEmits<{ uploaded: [id: number] }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["items"]);
 if (!admin) manager.close(props.instance.id);
 
 const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting } = useForm({

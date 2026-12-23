@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { announcements, users } from "~~/db/schema";
 
 export default defineEventHandler(async event => {
-    const session = await requireAdmin(event);
+    const session = await requirePermissions(event, ["announcements"]);
 
     const form = await readFormData(event);
     const parsed = AnnouncementPostBody.safeParse(Object.fromEntries(form));

@@ -1,8 +1,8 @@
-import { requireAdmin } from "~~/server/utils/requireAdmin";
+import { requirePermissions } from "~~/server/utils/user/permissions";
 import { syncRunway } from "~~/server/utils/external/runway";
 
 export default defineEventHandler(async event => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["orders", "ships"]);
 
     if (!useRuntimeConfig().runway.key) throw createError({
         statusCode: 500,

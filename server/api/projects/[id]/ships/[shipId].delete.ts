@@ -1,11 +1,12 @@
 import { eq, isNull, and } from "drizzle-orm";
 import * as z from "zod";
 import { projects, ships } from "~~/db/schema";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { hasPermissions } from "~~/server/utils/user/permissions"
 
 // withdraws a ship: pulls it out of ari's review queue, then marks it withdrawn here
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { value: admin } = await hasPermissions(event, ["ships"]);
 
     const { id, shipId } = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),

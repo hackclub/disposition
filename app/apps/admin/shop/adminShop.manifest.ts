@@ -13,5 +13,5 @@ export default {
 
     tool: false,
     resizeable: true,
-    hiddenUnlessAdmin: true
+    hiddenUnlessPermissions: ["orders", "requests", "items"]
 } satisfies AppDef

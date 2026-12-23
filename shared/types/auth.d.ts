@@ -1,3 +1,6 @@
+// same list as the enum in db/schema.ts
+export type Permission = (typeof import("~~/db/schema").permissions.enumValues)[number];
+
 declare module '#auth-utils' {
     interface User {
         id: string,
@@ -8,6 +11,8 @@ declare module '#auth-utils' {
         slackId: string,
         yswsEligible: boolean,
         verificationStatus: string,
+
+        permissions?: Permission[] // filled in by server/plugins/sessionPermissions.ts
     }
 
     interface UserSession {

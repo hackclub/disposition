@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { projects, ships, users } from "../db/schema";
-import { getLastShip, getSecondsSinceLastShip } from "../server/utils/project/project";
+import { AIRTABLE_ERROR_HIDDEN, getLastShip, getSecondsSinceLastShip, hideShipPii } from "../server/utils/project/project";
 
 const day = (n: number) => new Date(Date.UTC(2026, 11, n));
 const launch = day(1);
@@ -91,4 +91,18 @@ test("without a hackatime token there is nothing to count", async () => {
     assert.equal(await getSecondsSinceLastShip(16), -1);
     assert.equal(await getSecondsSinceLastShip(16, true), -1);
     assert.deepEqual(asked, []);
+});
+
+test("the reviewer's email is only there with the pii permission", () => {
+    const ship = { id: 1, review: { audit_note: "ok", reviewer: { email: "reviewer@example.com", slack_id: "U1" } } };
+    assert.deepEqual(hideShipPii(ship, true), ship);
+    assert.deepEqual(hideShipPii(ship, false), { id: 1, review: { audit_note: "ok", reviewer: { slack_id: "U1" } } });
+    assert.deepEqual(hideShipPii({ id: 2 }, false), { id: 2 });
+});
+
+test("airtable's error is replaced without the pii permission", () => {
+    const ship = { id: 1, airtableError: 'Cannot parse value "2010-01-01" for field Birthday' };
+    assert.deepEqual(hideShipPii(ship, true), ship);
+    assert.deepEqual(hideShipPii(ship, false), { id: 1, airtableError: AIRTABLE_ERROR_HIDDEN });
+    assert.deepEqual(hideShipPii({ id: 1, airtableError: null }, false), { id: 1, airtableError: null });
 });

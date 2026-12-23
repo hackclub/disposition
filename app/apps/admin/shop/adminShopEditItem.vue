@@ -7,7 +7,7 @@ import * as z from "zod";
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["items"]);
 if (!admin) manager.close(props.instance.id);
 
 const { data: item } = await useFetch<Item>(`/api/shop/items/${props.id}`, { key: `admin-shop-item-${props.id}` });

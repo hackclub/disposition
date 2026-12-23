@@ -10,8 +10,8 @@ const props = withDefaults(defineProps<{
 }>(), {
 })
 const launch = pastLaunch();
-const { loggedIn } = await useUserSession();
-const admin = await isAdmin();
+const { loggedIn, user } = useUserSession();
+const admin = !!user.value?.permissions?.length; // any permission at all
 
 function open(appId: string): boolean {
     if (!Object.keys(APPS).includes(appId)) return false;

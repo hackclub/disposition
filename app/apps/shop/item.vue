@@ -5,7 +5,7 @@ import coin from "~/assets/icons/coin.png"
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["items"]);
 const session = await useUserSession();
 const launch = computed(() => pastLaunch());
 

@@ -3,11 +3,12 @@ import { eq, isNull, and } from "drizzle-orm";
 import * as z from "zod";
 import { projects } from "~~/db/schema";
 import { ProjectPatchBody, ProjectAdminPatchBody } from "~~/server/utils/project/project";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { hasPermissions } from "~~/server/utils/user/permissions"
 import { sendNotification } from "~~/server/utils/notification";
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { value: admin } = await hasPermissions(event, ["projects"]);
 
     const { id } = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),

@@ -4,22 +4,23 @@ import type { AdminProjectRow, AdminShipRow, AdminDevlogRow } from "~/types/data
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()
-const admin = await isAdmin();
+const can = { projects: hasPermissions(["projects"]), ships: hasPermissions(["ships"]), devlogs: hasPermissions(["devlogs"]) };
+const admin = can.projects || can.ships || can.devlogs;
 if (!admin) manager.close(props.instance.id);
-let currentTab = ref<string>("projects");
+let currentTab = ref<string>(can.projects ? "projects" : can.ships ? "ships" : "devlogs");
 
 const shipStatus = ref("");
 const shipWithdrawn = ref("");
 
 const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.all([
-    useFetch<AdminProjectRow[]>("/api/projects", { key: "admin-projects", query: { user: "all" }, default: () => [], immediate: admin }),
+    useFetch<AdminProjectRow[]>("/api/projects", { key: "admin-projects", query: { user: "all" }, default: () => [], immediate: can.projects }),
     useFetch<AdminShipRow[]>("/api/ships", {
         key: "admin-ships",
         query: computed(() => ({ status: shipStatus.value || undefined, withdrawn: shipWithdrawn.value || undefined })),
         default: () => [],
-        immediate: admin
+        immediate: can.ships
     }),
-    useFetch<AdminDevlogRow[]>("/api/devlogs", { key: "admin-devlogs", default: () => [], immediate: admin }),
+    useFetch<AdminDevlogRow[]>("/api/devlogs", { key: "admin-devlogs", default: () => [], immediate: can.devlogs }),
 ]);
 </script>
 
@@ -35,16 +36,16 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
             </div>
 
             <div class="tabs">
-                <button :class="{ active: currentTab === 'projects' }" @click="currentTab = 'projects'">Projects</button>
-                <button :class="{ active: currentTab === 'ships' }" @click="currentTab = 'ships'">Ships</button>
-                <button :class="{ active: currentTab === 'devlogs' }" @click="currentTab = 'devlogs'">Devlogs</button>
+                <button v-if="can.projects" :class="{ active: currentTab === 'projects' }" @click="currentTab = 'projects'">Projects</button>
+                <button v-if="can.ships" :class="{ active: currentTab === 'ships' }" @click="currentTab = 'ships'">Ships</button>
+                <button v-if="can.devlogs" :class="{ active: currentTab === 'devlogs' }" @click="currentTab = 'devlogs'">Devlogs</button>
             </div>
             <div class="spacer"></div>
         </div>
 
         <div class="main">
-            <AuthState v-slot="{ loggedIn, user }">
-                <div v-if="loggedIn && user && user.slackId && $config.public.adminIds.includes(user.slackId)" class="flex">
+            <AuthState v-slot="{ loggedIn }">
+                <div v-if="loggedIn && admin" class="flex">
                     <div v-if="currentTab === 'projects'">
                         <table class="admin-table">
                             <thead>
@@ -111,7 +112,7 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                             <tbody>
                                 <tr v-for="ship in ships" :key="ship.id">
                                     <td>{{ ship.id }}</td>
-                                    <td><a @click="manager.open('admin_project', { id: ship.project.id })">{{ ship.project.title }}</a></td>
+                                    <td><a @click="manager.open(can.projects ? 'admin_project' : 'project', { id: ship.project.id })">{{ ship.project.title }}</a></td>
                                     <td><a @click="manager.open('profile', { id: ship.user.hcaId })">@{{ ship.user.username }}</a></td>
                                     <td>{{ ship.status }}{{ ship.changesRequested ? " (changes requested)" : "" }}</td>
                                     <td>{{ formatDuration(ship.hackatimeSeconds) }}</td>
@@ -142,10 +143,11 @@ const [{ data: projects }, { data: ships }, { data: devlogs }] = await Promise.a
                                 <tr v-for="devlog in devlogs" :key="devlog.id">
                                     <td><a @click="manager.open('devlog', { projectId: devlog.project.id, id: devlog.id })">{{ devlog.id }}</a></td>
                                     <td>{{ devlog.title }}</td>
-                                    <td><a @click="manager.open('admin_project', { id: devlog.project.id })">{{ devlog.project.title }}</a></td>
+                                    <td><a @click="manager.open(can.projects ? 'admin_project' : 'project', { id: devlog.project.id })">{{ devlog.project.title }}</a></td>
                                     <td><a @click="manager.open('profile', { id: devlog.user.hcaId })">@{{ devlog.user.username }}</a></td>
                                     <td>
-                                        <a v-if="devlog.linkedShip" @click="manager.open('admin_ship', { projectId: devlog.project.id, id: devlog.linkedShip })">{{ devlog.linkedShip }}</a>
+                                        <a v-if="devlog.linkedShip && can.ships" @click="manager.open('admin_ship', { projectId: devlog.project.id, id: devlog.linkedShip })">{{ devlog.linkedShip }}</a>
+                                        <template v-else>{{ devlog.linkedShip }}</template>
                                     </td>
                                     <td>{{ formatTimestamp(devlog.timestamp) }}</td>
                                 </tr>

@@ -8,7 +8,7 @@ import type { DevlogComment, ServerDevlog } from '~/types/database'
 const props = defineProps<{ instance: WindowInstance, projectId: number, id: number }>();
 const manager = useWindowManager();
 const session = useUserSession();
-const admin = await isAdmin();
+const admin = hasPermissions(["devlogs"]);
 
 const base = `/api/projects/${props.projectId}/devlogs/${props.id}`;
 const { data: devlog, error } = await useFetch<ServerDevlog>(base);

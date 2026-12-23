@@ -1,11 +1,14 @@
 import { eq, and, isNull, getTableColumns } from "drizzle-orm";
 import * as z from "zod";
 import { projects, devlogs, ships } from "~~/db/schema";
-import { getTotalSeconds, publicProjectColumns, publicShipColumns } from "~~/server/utils/project/project";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { getTotalSeconds, hideShipPii, publicProjectColumns, publicShipColumns } from "~~/server/utils/project/project";
+import { getPermissions } from "~~/server/utils/user/permissions"
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { permissions } = await getPermissions(event);
+    const admin = permissions.includes("projects");
+    const shipAdmin = permissions.includes("ships");
 
     const { id } = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),
@@ -14,7 +17,7 @@ export default defineEventHandler(async event => {
     // hackatimeProjects is owner-only, but we only know the owner after the query, so fetch it and strip it below
     const columns = admin ? getTableColumns(projects) : { ...publicProjectColumns, hackatimeProjects: projects.hackatimeProjects }
     const devlogColumns = admin ? getTableColumns(devlogs) : publicDevlogColumns
-    const shipColumns = admin ? getTableColumns(ships) : publicShipColumns
+    const shipColumns = shipAdmin ? getTableColumns(ships) : publicShipColumns
 
     const mask = Object.fromEntries(
         Object.keys(columns).map(key => [key, true])
@@ -39,8 +42,8 @@ export default defineEventHandler(async event => {
             author: { columns: { hcaId: true, slackId: true, username: true } },
             devlogs: { columns: devlogsMask },
             ships: {
-                // admins also see withdrawn ships
-                where: (ships, { isNull }) => admin ? undefined : isNull(ships.withdrawnAt),
+                // ship admins also see withdrawn ships
+                where: (ships, { isNull }) => shipAdmin ? undefined : isNull(ships.withdrawnAt),
                 columns: shipsMask
             },
         },
@@ -56,6 +59,7 @@ export default defineEventHandler(async event => {
 
     return {
         ...rest,
+        ships: rest.ships.map(ship => hideShipPii(ship, permissions.includes("pii"))),
         ...(canSeePrivate && { hackatimeProjects }),
         hackatimeSeconds: await getTotalSeconds(id)
     }

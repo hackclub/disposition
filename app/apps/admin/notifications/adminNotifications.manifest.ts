@@ -10,6 +10,6 @@ export default {
     minHeight: 500,
 
     tool: false,
-    hiddenUnlessAdmin: true,
+    hiddenUnlessPermissions: ["notifications", "announcements"],
     resizeable: true
 } satisfies AppDef

@@ -89,7 +89,7 @@ const visibleApps = computed(() =>
         && !(app.hiddenUntilLaunch && !launch.value)
         && !(app.hiddenAfterLaunch && launch.value)
         && !(app.hiddenUntilSignedIn && !loggedIn.value)
-        && !(app.hiddenUnlessAdmin && !isAdmin())
+        && !(app.hiddenUnlessPermissions && !app.hiddenUnlessPermissions.some(perm => hasPermissions([perm])))
     )
 );
 

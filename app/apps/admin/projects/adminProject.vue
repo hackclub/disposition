@@ -3,10 +3,11 @@ import type { WindowInstance } from '~/types/window';
 import type { ServerProject, ProjectBadge } from "~/types/database";
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["projects"]);
+const canSeeShips = hasPermissions(["ships"]);
 if (!admin) manager.close(props.instance.id);
 
-// as an admin this comes back with every column, deleted projects and withdrawn ships included
+// comes back with every project column and deleted projects included. withdrawn ships and the ships' admin columns need the ships permission
 const { data: project } = await useFetch<ServerProject & { hackatimeProjects?: string[], deletedAt?: Date | null }>(`/api/projects/${props.id}`, { key: `admin-project-${props.id}`, immediate: admin });
 
 const allBadges = Object.keys(PROJECT_BADGES) as ProjectBadge[];
@@ -120,7 +121,7 @@ async function saveBadges() {
                         <td>{{ ship.withdrawnAt ? formatTimestamp(ship.withdrawnAt) : "" }}</td>
                         <td>{{ formatTimestamp(ship.timestamp) }}</td>
                         <td>
-                            <button
+                            <button v-if="canSeeShips"
                                 @click="manager.open('admin_ship', { projectId: project.id, id: ship.id })">View</button>
                         </td>
                     </tr>

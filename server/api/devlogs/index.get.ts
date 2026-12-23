@@ -4,7 +4,7 @@ import { devlogs, projects, users } from "~~/db/schema";
 
 // admin list of every devlog (or one user's with ?user=<hcaId>)
 export default defineEventHandler(async event => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["devlogs"]);
     const { user } = await getValidatedQuery(event, z.object({
         user: z.string().optional(),
     }).parse);

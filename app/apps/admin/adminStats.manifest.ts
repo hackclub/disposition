@@ -11,5 +11,5 @@ export default {
 
     tool: false,
     resizeable: true,
-    hiddenUnlessAdmin: true
+    hiddenUnlessPermissions: ["rsvps"]
 } satisfies AppDef

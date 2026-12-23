@@ -2,10 +2,13 @@ import { eq } from "drizzle-orm";
 import * as z from "zod";
 import { addresses, shopItems, shopOrders, users } from "~~/db/schema";
 import { publicOrderColumns } from "~~/server/utils/shop/order";
-import { isAdmin } from "~~/server/utils/requireAdmin"
+import { getPermissions } from "~~/server/utils/user/permissions"
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
+    const { permissions } = await getPermissions(event);
+    const admin = permissions.includes("orders");
+    const pii = permissions.includes("pii");
 
     const id = await getValidatedRouterParams(event, z.object({
         id: z.coerce.number().int().positive(),
@@ -16,7 +19,7 @@ export default defineEventHandler(async event => {
         [result] = await db.select({
             order: shopOrders,
             address: addresses,
-            user: privateUserColumns,
+            user: pii ? privateUserColumns : publicUserColumns,
             item: shopItems
         })
             .from(shopOrders)
@@ -52,7 +55,8 @@ export default defineEventHandler(async event => {
         message: result.order.message,
         internalMessage: "internalMessage" in result.order ? result.order.internalMessage : undefined,
         tracking: result.order.tracking,
-        shippingAddress: result.address,
+        // other people's addresses need pii on top of orders
+        shippingAddress: pii || result.order.user === session.user.id ? result.address : null,
         timestamp: result.order.timestamp
     };
 });

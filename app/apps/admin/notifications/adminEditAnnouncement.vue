@@ -8,10 +8,10 @@ import * as z from "zod";
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["announcements"]);
 if (!admin) manager.close(props.instance.id);
 
-const { data: current } = await useFetch<Notification>(`/api/announcements/${props.id}`);
+const { data: current } = await useFetch<Notification>(`/api/announcements/${props.id}`, { immediate: admin });
 
 const { defineField, errors, handleSubmit, isSubmitting } = useForm({
     validationSchema: toTypedSchema(z.object({

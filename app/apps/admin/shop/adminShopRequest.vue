@@ -4,7 +4,9 @@ import type { RequestStatus, Request } from "~/types/database";
 import AdminShopAddItem from './adminShopAddItem.vue';
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance, id: number }>()
-const admin = await isAdmin();
+const admin = hasPermissions(["requests"]);
+const canAddItems = hasPermissions(["items"]);
+const pii = hasPermissions(["pii"]);
 if (!admin) manager.close(props.instance.id);
 
 const { data: request } = await useFetch<Request>(`/api/shop/requests/${props.id}`, { key: `admin-shop-request-${props.id}`, immediate: admin });
@@ -69,7 +71,7 @@ function onUploaded(itemId: number) {
                 <b>User</b>
                 <p>
                     <a @click="manager.open('profile', { id: request.user })">@{{ request.username ?? request.user }}</a>
-                    <span class="streamer-sensitive email">{{ request.email }}</span>
+                    <span v-if="pii" class="streamer-sensitive email">{{ request.email }}</span>
                 </p>
 
                 <template v-if="request.message">
@@ -91,8 +93,8 @@ function onUploaded(itemId: number) {
             </form>
         </div>
 
-        <h4 class="add-heading">Add it to the shop</h4>
-        <AdminShopAddItem :instance="instance"
+        <h4 v-if="canAddItems" class="add-heading">Add it to the shop</h4>
+        <AdminShopAddItem v-if="canAddItems" :instance="instance"
             :prefill="{ artist: request.artist, album: request.album, media: request.media }"
             @uploaded="onUploaded" />
     </div>

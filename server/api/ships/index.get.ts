@@ -3,7 +3,7 @@ import * as z from "zod";
 import { projects, ships, users } from "~~/db/schema";
 
 export default defineEventHandler(async event => {
-    await requireAdmin(event);
+    await requirePermissions(event, ["ships"]);
     const { user, status, withdrawn } = await getValidatedQuery(event, z.object({
         user: z.string().optional(),
         status: z.enum(["idle", "claimed", "accepted", "rejected"]).optional(),

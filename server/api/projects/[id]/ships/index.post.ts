@@ -2,10 +2,10 @@ import { getSecondsSinceLastShip, ShipPostBody } from "~~/server/utils/project/p
 import * as z from "zod";
 import { devlogs, projects, ships, users } from "~~/db/schema";
 import { eq, and, isNull, isNotNull, desc, or, inArray, gt, lte } from "drizzle-orm";
-import { getDBUser, isAdmin } from "~~/server/utils/requireAdmin"
+import { getDBUser } from "~~/server/utils/user/permissions"
 
 export default defineEventHandler(async event => {
-    const { admin, session } = await isAdmin(event);
+    const session = await requireUserSession(event);
     const user = await getDBUser(event);
 
     if (!user.onboardedAt || !user.addresses.length || !user.birthday) throw createError({
