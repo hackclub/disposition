@@ -1,6 +1,8 @@
 import * as z from "zod";
 import { getTableColumns } from "drizzle-orm";
 import { shopItems } from "~~/db/schema";
+import { imageError } from "~~/shared/utils/attachments";
+import { ITEM_MEDIA, ITEM_REGIONS } from "~~/shared/utils/shop";
 
 function getPublicItemColumns() {
     const { urls, staffPickAt, ...publicItemColumns } = getTableColumns(shopItems);
@@ -14,7 +16,7 @@ export const ItemPostBody = z.object({
     artist: z.string().nullish(),
     genre: z.string().nullish(),
     description: z.string().max(2048),
-    media: z.enum(["cd", "vinyl", "cassette", "other"]), // important!!
+    media: z.enum(ITEM_MEDIA), // important!!
     urls: z.string().transform((s, ctx) => {
         try { return JSON.parse(s) } catch {
             ctx.addIssue({ code: "custom", message: "urls must be a JSON array" });
@@ -24,7 +26,7 @@ export const ItemPostBody = z.object({
     price: z.coerce.number().int().min(1),
     maxQuantity: z.coerce.number().int().min(1).optional(),
     staffPick: z.stringbool(),
-    region: z.string().transform(s => s.split(",")).pipe(z.array(z.enum(["na", "sa", "eu", "af", "as", "oc"])).min(1)),
+    region: z.string().transform(s => s.split(",")).pipe(z.array(z.enum(ITEM_REGIONS)).min(1)),
     image: z.instanceof(File),
 })
 
@@ -32,7 +34,6 @@ export const ItemPatchBody = ItemPostBody.partial();
 
 export function validateImage(file: File | undefined) {
     if (!(file instanceof File)) return;
-    if (file.size > 16 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        throw createError({ statusCode: 400, message: "Invalid image" });
-    }
+    const error = imageError(file);
+    if (error) throw createError({ statusCode: 400, message: error });
 }

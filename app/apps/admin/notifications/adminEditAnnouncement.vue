@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { useForm } from "vee-validate";
 import { toTypedSchema } from '@vee-validate/zod'
 import type { WindowInstance } from '~/types/window';
-import type { Notification } from '~/types/notification';
+import type { Notification } from '~~/shared/types/notification';
 import * as z from "zod";
 
 const manager = useWindowManager();

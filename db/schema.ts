@@ -1,4 +1,5 @@
 import { pgTable, numeric, integer, varchar, text, boolean, jsonb, timestamp, index, unique, primaryKey, pgEnum, foreignKey, type AnyPgColumn } from "drizzle-orm/pg-core"
+import { ITEM_MEDIA, ITEM_REGIONS } from "../shared/utils/shop"
 
 export const verificationStatus = pgEnum("verification_status", [
 	"needs_submission",
@@ -266,12 +267,7 @@ export const notifications = pgTable("notifications", {
 //															   //
 /////////////////////////////////////////////////////////////////
 
-export const shopItemMedia = pgEnum("shop_item_media", [
-	"vinyl",
-	"cassette",
-	"cd",
-	"other"
-])
+export const shopItemMedia = pgEnum("shop_item_media", ITEM_MEDIA)
 
 export const shopOrderStatus = pgEnum("shop_order_status", [
 	"idle",
@@ -300,7 +296,7 @@ export const shopItems = pgTable("shop_items", {
 	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	price: integer().notNull(),
 	staffPickAt: timestamp("staff_pick_at", { withTimezone: true, mode: 'date' }),
-	region: varchar({ length: 2 }).array().notNull().default(["na", "sa", "eu", "af", "as", "oc"]), // all regions by default
+	region: varchar({ length: 2 }).array().notNull().default([...ITEM_REGIONS]), // all regions by default
 });
 
 export const shopOrders = pgTable("shop_orders", {

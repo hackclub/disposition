@@ -1,21 +1,4 @@
-export type NotificationType = "notification" | "announcement"
-
-export type Notification = {
-    serverId: number,
-    type: NotificationType,
-    title: string,
-    description: string,
-    timestamp: Date,
-    read: boolean,
-    author?: {
-        id: string
-        username: string,
-    },
-    user?: {
-        id: string,
-        username: string
-    }
-}
+import type { NotificationType } from "~~/shared/types/notification";
 
 export type NotificationInstance = {
     id: string,

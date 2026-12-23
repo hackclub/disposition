@@ -10,7 +10,9 @@ const isDragging = ref(false);
 const previewUrl = ref<string | null>(null);
 
 function setImage(file: File | undefined) {
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file) return;
+    const error = imageError(file);
+    if (error) return void manager.messageBox("Error!", error, { error: true });
 
     if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
     previewUrl.value = URL.createObjectURL(file);
@@ -41,7 +43,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="image-upload">
-        <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" v-show="false"
+        <input ref="fileInput" type="file" :accept="IMAGE_ACCEPT" v-show="false"
             @change="(e) => setImage((e.target as HTMLInputElement).files?.[0])" />
 
         <img class="drag-and-drop" :class="{ dragging: isDragging }" :src="previewUrl ?? src ?? placeholder"

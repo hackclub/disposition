@@ -10,13 +10,17 @@ const bio = defineModel<string | undefined>("bio");
 const banner = defineModel<File | null | undefined>("banner");
 const props = defineProps<{ avatar?: string, usernameStatus: UsernameStatus, usernameError?: string }>();
 
+const manager = useWindowManager();
 const fileInput = ref<HTMLInputElement | null>(null);
 
 function onFileChange(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (file && file.type.startsWith("image/")) banner.value = file;
     input.value = ""; // allow reselecting the same file
+    if (!file) return;
+    const error = imageError(file);
+    if (error) manager.messageBox("Error!", error, { error: true });
+    else banner.value = file;
 }
 
 // banner preview
@@ -44,7 +48,7 @@ const statusText = computed(() => {
 
 <template>
     <div class="header-bg">
-        <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onFileChange" />
+        <input ref="fileInput" type="file" :accept="IMAGE_ACCEPT" hidden @change="onFileChange" />
         <img class="banner" :src="previewUrl" alt="Banner image" />
 
         <div class="profile-card">

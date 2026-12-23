@@ -1,6 +1,6 @@
 import { desc, and, eq, } from "drizzle-orm";
 import * as z from "zod";
-import { shopItems, shopOrders, users } from "~~/db/schema";
+import { shopItems, shopOrders, shopOrderStatus, users } from "~~/db/schema";
 import { hasPermissions } from "~~/server/utils/user/permissions";
 
 export default defineEventHandler(async event => {
@@ -9,7 +9,7 @@ export default defineEventHandler(async event => {
     const { value: pii } = await hasPermissions(event, ["pii"]);
 
     const { status } = await getValidatedQuery(event, z.object({
-        status: z.enum(["idle", "fulfilled", "claimed", "cancelled"]).optional(),
+        status: z.enum(shopOrderStatus.enumValues).optional(),
     }).parse);
 
     // anyone looking at orders that aren't theirs has the orders permission (checked in resolveUserScope), emails need pii too

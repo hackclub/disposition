@@ -17,7 +17,7 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         artist: z.string().trim().optional().nullish(),
         album: z.string().trim().min(1, "Album is required").optional(),
         genre: z.string().trim().optional().nullish(),
-        media: z.enum(["cd", "vinyl", "cassette", "other"]).optional(),
+        media: z.enum(ITEM_MEDIA).optional(),
         price: z.number({ error: "Price is required" }).min(1, "Price must be at least 1").optional(),
         maxQuantity: z.number({ error: "Max quantity is required" }).int().min(1, "Max quantity must be at least 1").optional(),
         description: z.string().optional(),

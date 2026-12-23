@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { WindowInstance } from '~/types/window';
-import type { Item, Order, Request } from "~/types/database";
-import type { Notification } from '~/types/notification';
+import type { Notification } from '~~/shared/types/notification';
 
 const manager = useWindowManager();
 const props = defineProps<{ instance: WindowInstance }>()

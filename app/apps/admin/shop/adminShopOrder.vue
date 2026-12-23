@@ -20,8 +20,8 @@ const submitting = ref(false);
 // same rules the server checks, shown before saving instead of after
 const trackingError = computed(() => {
     const tracking = form.tracking.trim();
-    if (tracking && !isTrackingLink(tracking)) return TRACKING_LINK_MESSAGE;
-    if (needsTracking(form.status, tracking)) return TRACKING_REQUIRED_MESSAGE;
+    if (tracking && !isTrackingLink(tracking)) return "Tracking has to be a link (https://...): the carrier's tracking page, or the HCB grant";
+    if (needsTracking(form.status, tracking)) return "Add a tracking link (or the HCB grant link) before marking the order fulfilled";
     return null;
 });
 const trackingIsHcb = computed(() => isHcbLink(form.tracking.trim()));

@@ -1,19 +1,6 @@
-export type Media = "cd" | "cassette" | "vinyl" | "other";
-export type OrderStatus = "idle" | "claimed" | "fulfilled" | "cancelled";
-export type RequestStatus = "idle" | "claimed" | "accepted" | "rejected";
-
-export type Order = {
-    id: number,
-    user: number,
-    item: number,
-    quantity: number,
-    status: OrderStatus,
-    message: string,
-    adminMessage?: string,
-    timestamp: Date
-    tracking?: string,
-    address: Address
-}
+export type Media = (typeof import("~~/db/schema").shopItemMedia.enumValues)[number];
+export type OrderStatus = (typeof import("~~/db/schema").shopOrderStatus.enumValues)[number];
+export type RequestStatus = (typeof import("~~/db/schema").shopRequestStatus.enumValues)[number];
 
 /* what shop/orders/[id].get.ts returns. the orders permission adds internalMessage, pii adds the user's private fields (email, names, ...) and the address */
 export type ServerOrder = {
@@ -103,16 +90,6 @@ export type PrivateUser = {
     }[]
 }
 
-export type User = {
-    hcaId: string,
-    slackId: string,
-    email: string,
-    name: string,
-    created: Date,
-    yswsEligible: boolean,
-    verificationStatus: string
-}
-
 export type Address = {
     id: string,
     firstName: string,
@@ -140,8 +117,7 @@ export type Request = {
     email: string | null
 }
 
-/* mirrors the project_badge enum in db/schema.ts */
-export type ProjectBadge = "platinum" | "harmonic"
+export type ProjectBadge = (typeof import("~~/db/schema").projectBadge.enumValues)[number];
 
 /* what GET /api/projects/:id returns. GET /api/projects and GET /api/user/:id/projects return a list of these.
    hackatimeSeconds is -1 if it couldn't be fetched */
@@ -222,8 +198,8 @@ export type Ship = {
     airtableError?: string | null,
 }
 
-export type VerificationStatus = "needs_submission" | "pending" | "verified" | "ineligible";
-export type ShipStatus = "idle" | "claimed" | "accepted" | "rejected";
+export type VerificationStatus = (typeof import("~~/db/schema").verificationStatus.enumValues)[number];
+export type ShipStatus = (typeof import("~~/db/schema").shipStatus.enumValues)[number];
 
 /* what GET /api/user/:id returns. fields marked "owner" only show up on your own profile (or for admins) */
 export type ServerUser = {

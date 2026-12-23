@@ -5,6 +5,7 @@ import { balanceEvents, projects, ships } from "~~/db/schema";
 import { sendNotification } from "~~/server/utils/notification";
 import { removeShipRecord, upsertShipRecord } from "~~/server/utils/external/airtable";
 import { queueRunway, syncRunwayCurrency, syncRunwayProject } from "~~/server/utils/external/runway";
+import { COINS_PER_HOUR } from "~~/shared/utils/currency";
 
 // ari webhook :)
 export default defineEventHandler(async event => {
@@ -150,8 +151,8 @@ export default defineEventHandler(async event => {
                 ));
             const paid = balance?.paid ?? 0;
 
-            // 25 coins an hour, 1.25x for platinum projects
-            const earned = Math.round(approvedSeconds / 3600 * 25 * (platinum ? 1.25 : 1));
+            // platinum projects earn 1.25x
+            const earned = Math.round(approvedSeconds / 3600 * COINS_PER_HOUR * (platinum ? 1.25 : 1));
             // never pay twice: un-approving takes back what went out, and an approval that already
             // paid only moves by the difference when the approved hours changed
             const [delta, description] = !approved ? [paid > 0 ? -paid : 0, "payout undone"]

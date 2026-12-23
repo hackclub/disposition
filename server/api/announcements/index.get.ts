@@ -1,6 +1,6 @@
 import { eq, and, isNull, isNotNull, desc, gte, sql } from "drizzle-orm";
 import { announcementReads, announcements, users } from "~~/db/schema";
-import type { Notification } from "~~/server/utils/notification";
+import type { Notification } from "~~/shared/types/notification";
 import * as z from "zod";
 
 export default defineEventHandler(async event => {

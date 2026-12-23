@@ -5,7 +5,7 @@ import { sendNotification } from "~~/server/utils/notification";
 import { OrderAdminPatchBody, OrderPatchBody } from "~~/server/utils/shop/order";
 import { hasPermissions } from "~~/server/utils/user/permissions"
 import { queueRunway, syncRunwayCurrency, syncRunwayOrder } from "~~/server/utils/external/runway";
-import { isHcbLink, needsTracking, TRACKING_REQUIRED_MESSAGE } from "~~/shared/utils/tracking";
+import { isHcbLink, needsTracking } from "~~/shared/utils/tracking";
 
 const orderStatusLabels: Record<string, string> = {
     idle: "Idle",
@@ -58,7 +58,7 @@ export default defineEventHandler(async event => {
             const fulfilling = data.status === "fulfilled" && existing.status !== "fulfilled";
             const tracking = "tracking" in data ? data.tracking : existing.tracking;
             if ((fulfilling || "tracking" in data) && needsTracking(data.status ?? existing.status, tracking))
-                throw createError({ statusCode: 400, message: TRACKING_REQUIRED_MESSAGE });
+                throw createError({ statusCode: 400, message: "Add a tracking link (or the HCB grant link) before marking the order fulfilled" });
         }
 
         if (Object.keys(parsed.data).length) await tx.update(shopOrders)
@@ -108,8 +108,7 @@ export default defineEventHandler(async event => {
             if (newStatus) lines.push(`ℹ️ Status: ${orderStatusLabels[newStatus] ?? newStatus}`);
             if (newTracking) lines.push(isHcbLink(newTracking) ? `💳 Sent as an HCB grant: ${newTracking}` : `🚚 Tracking: ${newTracking}`);
             if (refunded) lines.push(refunded > 0 ? `🪙 Refunded ${refunded} coins` : `🪙 Charged ${-refunded} coins`);
-
-            // the order is already saved by now, so a slack dm that fails shouldn't make the save look failed
+            
             try {
                 await sendNotification({
                     title: newStatus

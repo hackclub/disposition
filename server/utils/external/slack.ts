@@ -1,7 +1,7 @@
 import { App } from "@slack/bolt";
 import type { webApi } from "@slack/bolt";
 import type { KnownBlock } from "@slack/types";
-import type { Notification } from "~~/server/utils/notification";
+import type { Notification } from "~~/shared/types/notification";
 
 const dispoChannel = "C0C2W0U4EQ6";
 const invitesPerCall = 100;

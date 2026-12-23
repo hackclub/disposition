@@ -1,7 +1,7 @@
 import { notifications, users } from "~~/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import * as z from "zod";
-import type { Notification, NotificationType } from "~~/server/utils/notification";
+import type { Notification, NotificationType } from "~~/shared/types/notification";
 import { hasPermissions } from "~~/server/utils/user/permissions"
 
 export default defineEventHandler(async event => {

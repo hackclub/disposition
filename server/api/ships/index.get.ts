@@ -1,12 +1,12 @@
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import * as z from "zod";
-import { projects, ships, users } from "~~/db/schema";
+import { projects, ships, shipStatus, users } from "~~/db/schema";
 
 export default defineEventHandler(async event => {
     await requirePermissions(event, ["ships"]);
     const { user, status, withdrawn } = await getValidatedQuery(event, z.object({
         user: z.string().optional(),
-        status: z.enum(["idle", "claimed", "accepted", "rejected"]).optional(),
+        status: z.enum(shipStatus.enumValues).optional(),
         withdrawn: z.enum(["include", "only"]).optional(),
     }).parse);
 

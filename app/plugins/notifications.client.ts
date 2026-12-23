@@ -1,4 +1,4 @@
-import type { Notification } from "~/types/notification";
+import type { Notification } from "~~/shared/types/notification";
 
 export default defineNuxtPlugin(async () => {
     const session = await useUserSession();
