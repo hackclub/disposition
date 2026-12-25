@@ -30,6 +30,7 @@ export type Item = {
     maxQuantity: number,
     staffPickAt: Date,
     region: string[]
+    harmonic: boolean
 }
 
 /* basically this is just the item that you get from shop/item/[id].get.ts. it includes extra data from last.fm & musicbrainz */

@@ -12,7 +12,8 @@ declare module '#auth-utils' {
         yswsEligible: boolean,
         verificationStatus: string,
 
-        permissions?: Permission[] // filled in by server/plugins/sessionPermissions.ts
+        permissions?: Permission[]
+        hasHarmonicProject: boolean,
     }
 
     interface UserSession {

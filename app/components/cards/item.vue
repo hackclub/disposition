@@ -3,23 +3,35 @@ import type { Item } from '~/types/database';
 import coin from "~/assets/icons/coin.png";
 
 const manager = useWindowManager();
+const session = useUserSession();
 const props = defineProps<{ item: Item }>()
+const locked = computed(() => !session.user.value?.hasHarmonicProject && props.item.harmonic)
+console.log(props.item.album)
+console.log(locked.value)
+console.log(session.user.value?.hasHarmonicProject)
+console.log(props.item.harmonic)
 </script>
 
 <template>
-    <div class="item" @click="manager.open('item', { id: item.id })" :key="item.id">
+    <div :class="{item: true, locked: locked }" @click="manager.open('item', { id: item.id })" :key="item.id">
         <img class="cover" :src="`/images/${item.image}`" :alt="`${item.artist} - ${item.album}`" />
         <p class="album" v-if="item.media == 'other'">{{ item.album }}</p>
         <p class="album" v-else>{{ item.album }} ({{ item.media }})</p>
         <p class="artist" v-if="item.media != 'other'" @click.stop="manager.open('artist', { artist: item.artist })">{{ item.artist }}</p>
         <p class="price">
             {{ item.price }}
-            <img :src="coin" />    
+            <img :src="coin" />
         </p>
     </div>
 </template>
 
 <style scoped>
+.locked {
+    /* thank you misname */
+    filter: saturate(0.1) contrast(1.5) brightness(0.9);
+    opacity: 0.5;
+}
+
 .item {
     width: 132px;
     min-height: 172px;

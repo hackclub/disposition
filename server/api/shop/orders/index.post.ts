@@ -23,6 +23,7 @@ export default defineEventHandler(async event => {
     if (!item) throw createError({ statusCode: 404, message: "Item not found" });
     if (item.media !== "other" && parsed.data.quantity > 1) throw createError({ statusCode: 400, message: "Cannot order more than 1 record per person" })
     if (parsed.data.quantity > item.maxQuantity) throw createError({ statusCode: 400, message: "Cannot order more than the max quantity allowed" })
+    if (item.harmonic && !userHasHarmonicProject(session.user.id)) throw createError({ statusCode: 403, message: "Unauthorized to buy a harmonic item" })
 
     const [address] = await db.select({ id: addresses.id }).from(addresses)
         .where(and(eq(addresses.id, parsed.data.address), eq(addresses.user, session.user.id)));

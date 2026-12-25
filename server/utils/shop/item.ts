@@ -1,7 +1,8 @@
 import * as z from "zod";
-import { getTableColumns } from "drizzle-orm";
-import { shopItems } from "~~/db/schema";
+import { arrayContains, eq, and, getTableColumns } from "drizzle-orm";
+import { projects, shopItems } from "~~/db/schema";
 import { imageError } from "~~/shared/utils/attachments";
+import type { H3Event } from "h3";
 import { ITEM_MEDIA, ITEM_REGIONS } from "~~/shared/utils/shop";
 
 function getPublicItemColumns() {
@@ -28,6 +29,7 @@ export const ItemPostBody = z.object({
     staffPick: z.stringbool(),
     region: z.string().transform(s => s.split(",")).pipe(z.array(z.enum(ITEM_REGIONS)).min(1)),
     image: z.instanceof(File),
+    harmonic: z.boolean().default(false)
 })
 
 export const ItemPatchBody = ItemPostBody.partial();
@@ -36,4 +38,19 @@ export function validateImage(file: File | undefined) {
     if (!(file instanceof File)) return;
     const error = imageError(file);
     if (error) throw createError({ statusCode: 400, message: error });
+}
+
+export async function userHasHarmonicProject(id: string) {
+    const result = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(
+            and(
+                eq(projects.author, id), 
+                arrayContains(projects.badges, ["harmonic"])
+            )
+        )
+        .limit(1);
+    
+    return result.length > 0;
 }

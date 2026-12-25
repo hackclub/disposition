@@ -101,22 +101,8 @@ async function callback(event: H3Event) {
                 message: "You must be eligible for YSWS to sign up for Disposition.",
             });
         }
-
-        // for now im disabling this because some people don't have trust_level == green for some reason
-        // const trust = await getTrustFactor(identity.slack_id);
-        // if (trust?.trust_level !== "green") {
-        //     throw createError({
-        //         statusCode: 403,
-        //         statusMessage: "Not Hackatime trusted",
-        //         message: "You must be trusted on Hackatime to sign up for Disposition.",
-        //     });
-        // }
     }
 
-    // we have to get the username, fancy style.
-    // i base the username off of the slack display name
-    // and then add numbers to it if those alr exist in the db
-    // only generated for new users so existing usernames don't change on every login
     let username = existing?.username;
     if (!username) {
         const cachetInfo = await getCachetInfo(identity.slack_id);
@@ -134,31 +120,8 @@ async function callback(event: H3Event) {
             yswsEligible: identity.ysws_eligible ?? true, // we already know they're eligible at this point. (or an admeme.)
             verificationStatus: identity.verification_status,
 
-            // birthday: identity.birthday ? new Date(identity.birthday) : undefined,
-            // // legalFirstName: identity.legal_first_name,
-            // // legalLastName: identity.legal_last_name,
-            // // archer told me to use the legal name from the primary address so here it is
-            // legalFirstName: primaryAddress?.first_name,
-            // legalLastName: primaryAddress?.last_name,
-
-            // bio: existing?.bio ? existing.bio : undefined,
-            // banner: existing?.banner ? existing.banner : undefined,
-            // onboardedAt: existing?.onboardedAt ? existing.onboardedAt : undefined, // defaults to undefined :)
-
-            // phoneNumber: identity.phone_number,
-            // addresses: identity.addresses?.map((address) => ({
-            //     id: address.id,
-            //     firstName: address.first_name,
-            //     lastName: address.last_name,
-            //     line1: address.line_1,
-            //     line2: address.line_2,
-            //     city: address.city,
-            //     state: address.state,
-            //     postalCode: address.postal_code,
-            //     country: address.country,
-            //     phoneNumber: address.phone_number,
-            //     primary: address.primary,
-            // })),
+            permissions: existing?.permissions ?? [],
+            hasHarmonicProject: await userHasHarmonicProject(identity.id),
         },
         secure: { hcRefreshToken: tokens.refresh_token }, // not exposed to client
     })

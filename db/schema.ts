@@ -285,18 +285,23 @@ export const shopRequestStatus = pgEnum("shop_request_status", [
 
 export const shopItems = pgTable("shop_items", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity(),
+
 	album: varchar({ length: 255 }).notNull(),
 	artist: varchar({ length: 255 }),
 	genre: varchar({ length: 255 }),
 	image: text().notNull(),
 	description: text().notNull(),
 	media: shopItemMedia().notNull(),
+
 	maxQuantity: integer("max_quantity").default(1).notNull(),
-	urls: text().array().notNull(),
-	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
-	price: integer().notNull(),
-	staffPickAt: timestamp("staff_pick_at", { withTimezone: true, mode: 'date' }),
 	region: varchar({ length: 2 }).array().notNull().default([...ITEM_REGIONS]), // all regions by default
+	urls: text().array().notNull(),
+	price: integer().notNull(),
+
+	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
+	staffPickAt: timestamp("staff_pick_at", { withTimezone: true, mode: 'date' }),
+
+	harmonic: boolean().notNull().default(false),
 });
 
 export const shopOrders = pgTable("shop_orders", {
