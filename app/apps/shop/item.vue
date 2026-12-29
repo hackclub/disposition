@@ -63,7 +63,9 @@ async function callback(result: boolean) {
         <div class="content" v-if="item && (user || !loggedIn)">
             <div class="horizontal">
                 <div class="vertical">
-                    <img class="image" :src="`/images/${item.image}`" alt="Item image" />
+                    <div :class="{ 'cover-wrap': true, harmonic: item.harmonic }">
+                        <img class="image" :src="`/images/${item.image}`" alt="Item image" />
+                    </div>
                 </div>
                 <div class="vertical fields">
                     <p class="price">
@@ -93,14 +95,17 @@ async function callback(result: boolean) {
                         <p v-for="tag in item.tags">{{ tag }}</p>
                     </div>
 
-                    <p class="footer" v-if="item.harmonic">This is a harmonic item! This means only people with a harmonic project can buy it.</p>
+                    <p class="footer" v-if="item.harmonic">This is a harmonic item! This means only people with a
+                        harmonic project can buy it.</p>
                 </div>
             </div>
 
             <div class="horizontal2">
                 <div class="vertical">
                     <h2 v-if="item.media == 'other'">{{ item.album }}</h2>
-                    <h2 v-else>{{ item.album }} - <a @click="manager.open('artist', { artist: item.artist })">{{ item.artist }}</a> ({{ item.media }})</h2>
+                    <h2 v-else>{{ item.album }} - <a
+                            @click="manager.open('artist', { artist: item.artist })">{{ item.artist }}</a>
+                        ({{ item.media }})</h2>
 
                     <p>{{ item.description }}</p>
 
@@ -118,7 +123,8 @@ async function callback(result: boolean) {
                     </div> -->
                 </div>
 
-                <div class="vertical order" v-if="loggedIn && balance && user && launch && (!item.harmonic || session.user.value?.hasHarmonicProject)">
+                <div class="vertical order"
+                    v-if="loggedIn && balance && user && launch && (!item.harmonic || session.user.value?.hasHarmonicProject)">
                     <h2>Finish your order</h2>
 
                     <b>Shipping address</b>
@@ -170,6 +176,43 @@ async function callback(result: boolean) {
 </template>
 
 <style scoped>
+.cover-wrap {
+    position: relative; /* anchors the overlay */
+    width: 200px;
+    aspect-ratio: 1;
+}
+
+.image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    padding: 3px;
+    border: 2px solid var(--color-border-light);
+    background-color: var(--color-panel-bg);
+    box-sizing: border-box;
+}
+
+.harmonic {
+    position: relative;
+    isolation: isolate;
+}
+
+.harmonic::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    background-image: url("~/assets/misc/holographic.png");
+    background-size: cover;
+    background-position: center;
+
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
 .footer {
     color: var(--color-gray-800);
     font-size: 12px;
@@ -281,16 +324,6 @@ p {
     flex-direction: column;
 
     gap: 3px;
-}
-
-.image {
-    width: 200px;
-    height: 200px;
-    object-fit: cover;
-    padding: 3px;
-    border: 2px solid var(--color-border-light);
-    background-color: var(--color-panel-bg);
-    box-sizing: border-box;
 }
 
 .fields {

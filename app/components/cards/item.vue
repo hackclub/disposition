@@ -9,11 +9,13 @@ const locked = computed(() => !session.user.value?.hasHarmonicProject && props.i
 </script>
 
 <template>
-    <div :class="{item: true, locked: locked }" @click="manager.open('item', { id: item.id })" :key="item.id">
+    <div :class="{ item: true, locked: locked, harmonic: props.item.harmonic }"
+        @click="manager.open('item', { id: item.id })" :key="item.id">
         <img class="cover" :src="`/images/${item.image}`" :alt="`${item.artist} - ${item.album}`" />
         <p class="album" v-if="item.media == 'other'">{{ item.album }}</p>
         <p class="album" v-else>{{ item.album }} ({{ item.media }})</p>
-        <p class="artist" v-if="item.media != 'other'" @click.stop="manager.open('artist', { artist: item.artist })">{{ item.artist }}</p>
+        <p class="artist" v-if="item.media != 'other'" @click.stop="manager.open('artist', { artist: item.artist })">
+            {{ item.artist }}</p>
         <p class="price">
             {{ item.price }}
             <img :src="coin" />
@@ -22,10 +24,39 @@ const locked = computed(() => !session.user.value?.hasHarmonicProject && props.i
 </template>
 
 <style scoped>
-.locked {
+.locked > * {
     /* thank you misname */
     filter: saturate(0.1) contrast(1.5) brightness(0.9);
     opacity: 0.5;
+}
+
+.harmonic {
+    position: relative;
+    isolation: isolate;
+}
+
+.harmonic::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    background-image: url("~/assets/misc/holographic.png");
+    background-size: cover;
+    background-position: center;
+
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.harmonic::after {
+    background-size: 110% 110%;
+    transition: background-position 0.3s;
+}
+
+.harmonic:hover::after {
+    background-position: 100% 100%;
 }
 
 .item {
@@ -79,14 +110,14 @@ const locked = computed(() => !session.user.value?.hasHarmonicProject && props.i
 
         display: flex;
         flex-direction: row;
-        
+
         img {
             width: 20px;
             height: 20px;
             user-select: none;
         }
     }
-    
+
     &:hover {
         cursor: pointer;
     }
