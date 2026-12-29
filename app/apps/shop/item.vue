@@ -92,6 +92,8 @@ async function callback(result: boolean) {
                         <p v-if="item.staffPickAt">Staff pick</p>
                         <p v-for="tag in item.tags">{{ tag }}</p>
                     </div>
+
+                    <p class="footer" v-if="item.harmonic">This is a harmonic item! This means only people with a harmonic project can buy it.</p>
                 </div>
             </div>
 
@@ -116,7 +118,7 @@ async function callback(result: boolean) {
                     </div> -->
                 </div>
 
-                <div class="vertical order" v-if="loggedIn && balance && user && launch">
+                <div class="vertical order" v-if="loggedIn && balance && user && launch && (!item.harmonic || session.user.value?.hasHarmonicProject)">
                     <h2>Finish your order</h2>
 
                     <b>Shipping address</b>
@@ -168,6 +170,11 @@ async function callback(result: boolean) {
 </template>
 
 <style scoped>
+.footer {
+    color: var(--color-gray-800);
+    font-size: 12px;
+}
+
 .order {
     justify-content: flex-start;
     min-width: 280px;

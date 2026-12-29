@@ -189,6 +189,7 @@ function deleteItem(id: number) {
                             <th>Item</th>
                             <th>Genre</th>
                             <th>Media</th>
+                            <th>Harmonic</th>
                             <th>Price</th>
                             <th></th>
                         </tr>
@@ -201,6 +202,7 @@ function deleteItem(id: number) {
                             <td><a @click.stop="manager.open('item', { id: item.id })">{{ itemName(item) }}</a></td>
                             <td>{{ item.genre }}</td>
                             <td>{{ item.media }}</td>
+                            <td>{{ item.harmonic ? "✅" : "" }}</td>
                             <td>{{ item.price }}</td>
                             <td>
                                 <div class="actions">

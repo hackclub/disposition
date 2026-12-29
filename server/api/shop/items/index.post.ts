@@ -40,6 +40,7 @@ export default defineEventHandler(async event => {
         maxQuantity: parsed.data.maxQuantity,
         region: parsed.data.region,
         staffPickAt: parsed.data.staffPick ? sql`now()` : null,
+        harmonic: parsed.data.harmonic
     }
 
     try {

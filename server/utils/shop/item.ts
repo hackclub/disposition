@@ -1,8 +1,7 @@
 import * as z from "zod";
-import { arrayContains, eq, and, getTableColumns } from "drizzle-orm";
+import { arrayContains, eq, and, getTableColumns, isNull } from "drizzle-orm";
 import { projects, shopItems } from "~~/db/schema";
 import { imageError } from "~~/shared/utils/attachments";
-import type { H3Event } from "h3";
 import { ITEM_MEDIA, ITEM_REGIONS } from "~~/shared/utils/shop";
 
 function getPublicItemColumns() {
@@ -29,7 +28,7 @@ export const ItemPostBody = z.object({
     staffPick: z.stringbool(),
     region: z.string().transform(s => s.split(",")).pipe(z.array(z.enum(ITEM_REGIONS)).min(1)),
     image: z.instanceof(File),
-    harmonic: z.boolean().default(false)
+    harmonic: z.stringbool()
 })
 
 export const ItemPatchBody = ItemPostBody.partial();
@@ -47,7 +46,8 @@ export async function userHasHarmonicProject(id: string) {
         .where(
             and(
                 eq(projects.author, id), 
-                arrayContains(projects.badges, ["harmonic"])
+                arrayContains(projects.badges, ["harmonic"]),
+                isNull(projects.deletedAt)
             )
         )
         .limit(1);

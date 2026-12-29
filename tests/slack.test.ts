@@ -102,3 +102,18 @@ test("an edit lists only what changed, and an edit that changed nothing posts no
     assert.equal(posts[0]!.text, "Updated in the shop: Blonde by Frank Ocean (Price: 40 → 100, Description edited, New cover)");
     assert.equal(JSON.parse(posts[0]!.blocks!)[0].text.text, "Updated in the shop\n*Blonde by Frank Ocean*\n• Price: 40 → 100\n• Description edited\n• New cover");
 });
+
+test("harmonic items are noted when added and tracked when edited", async () => {
+    posts.length = 0;
+    const base = { id: 8, album: "Discovery", artist: "Daft Punk", price: 50, image: "images/discovery.png", harmonic: true };
+
+    await sendShopUpdate("added", base);
+    await sendShopUpdate("updated", { ...base, harmonic: false }, base);
+    await sendShopUpdate("updated", { ...base, harmonic: true }, base);
+
+    assert.equal(posts.length, 2);
+    assert.equal(posts[0]!.text, "New in the shop: Discovery by Daft Punk, 50 (harmonic)");
+    assert.equal(JSON.parse(posts[0]!.blocks!)[0].text.text, "New in the shop\n*Discovery by Daft Punk*\nPrice: 50\nHarmonic item");
+    assert.equal(posts[1]!.text, "Updated in the shop: Discovery by Daft Punk (Harmonic: yes → no)");
+    assert.equal(JSON.parse(posts[1]!.blocks!)[0].text.text, "Updated in the shop\n*Discovery by Daft Punk*\n• Harmonic: yes → no");
+});

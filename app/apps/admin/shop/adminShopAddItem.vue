@@ -24,6 +24,7 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         staffPick: z.boolean(),
         region: z.array(z.string()).min(1, "Pick at least one region"),
         urls: z.array(z.url({ error: "Invalid URL" }).or(z.literal(""))),
+        harmonic: z.boolean()
     })),
     initialValues: {
         media: "cd",
@@ -32,6 +33,7 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         staffPick: false,
         region: [...ITEM_REGIONS],
         urls: [""],
+        harmonic: false,
         ...props.prefill,
     },
 });
@@ -46,6 +48,7 @@ const [description] = defineField("description");
 const [staffPick] = defineField("staffPick");
 const [region] = defineField("region");
 const [urls] = defineField("urls");
+const [harmonic] = defineField("harmonic");
 
 const canSubmit = computed(() => {
     if (!values.image) return false;
@@ -77,9 +80,9 @@ const onSubmit = handleSubmit(async (values) => {
 
     const body = new FormData();
     body.append("image", values.image);
-    if(values.media !== "other" && values.artist) body.append("artist", values.artist);
+    if (values.media !== "other" && values.artist) body.append("artist", values.artist);
     body.append("album", values.album);
-    if(values.media !== "other" && values.genre) body.append("genre", values.genre);
+    if (values.media !== "other" && values.genre) body.append("genre", values.genre);
     body.append("media", values.media);
     body.append("price", String(values.price));
     if (values.media === "other") body.append("maxQuantity", String(values.maxQuantity));
@@ -87,6 +90,7 @@ const onSubmit = handleSubmit(async (values) => {
     body.append("staffPick", String(values.staffPick));
     body.append("region", values.region.join(","));
     body.append("urls", JSON.stringify(values.urls));
+    body.append("harmonic", String(values.harmonic));
 
     try {
         const response = await $fetch("/api/shop/items", { method: "POST", body });
@@ -105,7 +109,8 @@ const onSubmit = handleSubmit(async (values) => {
 <template>
     <form class="content" :class="{ embedded: !!prefill }" v-if="admin" @submit.prevent="onSubmit">
         <div class="horizontal top">
-            <ImageUpload :window-id="instance.id" :error="errors.image" @image="(file) => setFieldValue('image', file)" />
+            <ImageUpload :window-id="instance.id" :error="errors.image"
+                @image="(file) => setFieldValue('image', file)" />
             <div class="vertical fields">
                 <template v-if="media != 'other'">
                     <label for="artist">Artist</label>
@@ -162,21 +167,30 @@ const onSubmit = handleSubmit(async (values) => {
                 ]" placeholder="No regions" />
                 <span class="error" v-if="errors.region">{{ errors.region }}</span>
 
-                <label class="checkbox">
-                    <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />
-                    Staff pick
-                </label>
+                <div class="horizontal">
+                    <label class="checkbox">
+                        <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />
+                        Staff pick
+                    </label>
+
+                    <label class="checkbox">
+                        <input type="checkbox" id="harmonic" name="harmonic" v-model="harmonic" />
+                        Harmonic
+                    </label>
+                </div>
             </div>
         </div>
         <div class="vertical">
             <label for="description">Description</label>
-            <textarea id="description" class="description" v-model="description" placeholder="Description" maxlength="2048"></textarea>
+            <textarea id="description" class="description" v-model="description" placeholder="Description"
+                maxlength="2048"></textarea>
 
             <label>URLs</label>
             <template v-for="(_, i) in urls" :key="i">
                 <div class="horizontal url-row">
                     <input v-model="urls![i]" type="text" inputmode="url" placeholder="https://..." />
-                    <button type="button" v-if="i === urls!.length - 1" @click="addUrl" title="Add another URL">+</button>
+                    <button type="button" v-if="i === urls!.length - 1" @click="addUrl"
+                        title="Add another URL">+</button>
                     <button type="button" v-else @click="removeUrl(i)" title="Remove this URL">-</button>
                 </div>
                 <span class="error" v-if="errors[`urls[${i}]`]">{{ errors[`urls[${i}]`] }}</span>
@@ -185,8 +199,10 @@ const onSubmit = handleSubmit(async (values) => {
 
         <!-- sticks to the bottom of the window, so the button is there without scrolling down to it -->
         <div class="submit-bar">
-            <span class="hint" v-if="!canSubmit">Needs an image, a name and a price{{ media !== 'other' ? ', plus artist and genre' : '' }}</span>
-            <button type="submit" :disabled="isSubmitting || !canSubmit">{{ isSubmitting ? "Uploading..." : "Upload" }}</button>
+            <span class="hint" v-if="!canSubmit">Needs an image, a name and a
+                price{{ media !== 'other' ? ', plus artist and genre' : '' }}</span>
+            <button type="submit"
+                :disabled="isSubmitting || !canSubmit">{{ isSubmitting ? "Uploading..." : "Upload" }}</button>
         </div>
     </form>
     <div v-else style="text-align: center;">

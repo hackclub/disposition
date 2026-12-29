@@ -27,7 +27,7 @@ A live site that stays up, a public repo so it can be judged properly, and your 
 
 ## Is there a shipping theme?
 
-No! There isn't. You can ship whatever you want (we don't have hardware support yet)! However, music-related projects will get something cool 👀 (secret)
+No! There isn't. You can ship whatever you want (hardware included)! However, making a music-related project lets you buy special items from the shop that other people can't buy :O
 
 ## Can I do art hours?
 

@@ -52,6 +52,7 @@ export type ServerItem = {
     length: number,
     releaseDate: string,
     tags: string[],
+    harmonic: boolean
 }
 
 /* what you get from GET /api/users */
@@ -88,7 +89,7 @@ export type PrivateUser = {
         country: string,
         phoneNumber: string,
         primary: boolean
-    }[]
+    }[],
 }
 
 export type Address = {

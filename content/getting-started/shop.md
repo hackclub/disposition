@@ -13,3 +13,8 @@ Keep in mind, not all physical releases of albums are available in all regions. 
 
 Anyways, here are the rates! Everything in the shop is priced in coins, and **1 dollar is roughly equal to 5 coins**.
 You earn coins by shipping projects: every approved hour is worth **$5, so 25 coins**. Only the hours a reviewer approves count, so if they cut some of your time, you get paid for what's left.
+
+## Harmonic items
+
+A harmonic item is a special type of item that only some participants can buy! To be able to buy a harmonic item, you will have to have a harmonic (music-related) project.
+Only reviewers/admins can give a project the harmonic badge.

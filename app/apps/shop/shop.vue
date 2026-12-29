@@ -43,9 +43,9 @@ const hasItems = computed(() =>
 						</span>
 					</div>
 
-					<div class="app-buttons" v-if="loggedIn && launch">
-						<button @click="manager.open('orders')">My orders</button>
-						<button @click="manager.open('requests')">My requests</button>
+					<div class="app-buttons">
+						<button v-if="loggedIn && launch" @click="manager.open('orders')">My orders</button>
+						<button v-if="loggedIn && launch" @click="manager.open('requests')">My requests</button>
 						<button @click="manager.open('items')">All items</button>
 					</div>
 				</div>

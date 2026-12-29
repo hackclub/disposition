@@ -6,10 +6,6 @@ const manager = useWindowManager();
 const session = useUserSession();
 const props = defineProps<{ item: Item }>()
 const locked = computed(() => !session.user.value?.hasHarmonicProject && props.item.harmonic)
-console.log(props.item.album)
-console.log(locked.value)
-console.log(session.user.value?.hasHarmonicProject)
-console.log(props.item.harmonic)
 </script>
 
 <template>
