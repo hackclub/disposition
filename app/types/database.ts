@@ -89,7 +89,7 @@ export type PrivateUser = {
         country: string,
         phoneNumber: string,
         primary: boolean
-    }[],
+    }[]
 }
 
 export type Address = {

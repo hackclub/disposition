@@ -19,15 +19,27 @@ const REGIONS = [
 
 const savedRegion = read("region");
 const selectedRegion = ref<string | undefined>(REGIONS.find(r => r.label === savedRegion)?.code);
+const searchBar = ref<string>("");
 
 const { data } = await useFetch<Record<string, Record<string, Item[]>>>("/api/shop/items/shelves", {
 	key: "shop-shelves",
 	query: { region: selectedRegion },
 });
 
+const { data: allItems, status: allItemsStatus, execute: loadAllItems } = useFetch<Item[]>("/api/shop/items", {
+	key: "shop-items",
+	immediate: false
+})
+
 const hasItems = computed(() =>
 	Object.values(data.value ?? {}).some(section => Object.values(section).some(items => items.length > 0))
 );
+
+watch(searchBar, (value) => {
+	if (value.trim() && allItemsStatus.value === "idle") loadAllItems();
+});
+
+const searchItems = computed(() => searchShopItems(allItems.value ?? [], searchBar.value, selectedRegion.value));
 </script>
 
 <template>
@@ -54,35 +66,50 @@ const hasItems = computed(() =>
 			</div>
 
 			<div class="main" v-if="data">
-				<div class="filters">
-					<label>Region
-						<select v-model="selectedRegion">
-							<option v-for="r in REGIONS" :key="r.label" :value="r.code">{{ r.label }}</option>
-						</select>
-					</label>
+				<div class="bar">
+					<input type="text" class="search" placeholder="Search..." v-model="searchBar" />
+
+					<div class="filters">
+						<label>Region
+							<select v-model="selectedRegion">
+								<option v-for="r in REGIONS" :key="r.label" :value="r.code">{{ r.label }}</option>
+							</select>
+						</label>
+					</div>
 				</div>
 
-				<p v-if="!hasItems" class="empty">No shop items found.</p>
+				<template v-if="searchBar.trim() == ''">
+					<p v-if="!hasItems" class="empty">No shop items found.</p>
+					<template v-else>
+						<template v-for="(categories, section) in data" :key="section">
+							<div class="browse-section">
+								<h1>{{ section }}</h1>
+								<div class="divider"></div>
 
-				<template v-else>
-					<template v-for="(categories, section) in data" :key="section">
-						<div class="browse-section">
-							<h1>{{ section }}</h1>
-							<div class="divider"></div>
-
-							<template v-for="(items, name) in categories" :key="name">
-								<section class="browse-category" v-if="items.length > 0">
-									<h2 v-if="section == 'By Genre'" @click="manager.open('category', { category: name })"
-										class="a">{{ name }}↗</h2>
-									<h2 v-else>{{ name }}</h2>
-									<div class="items">
-										<ItemCard v-for="item in items" :key="item.id" :item="item"></ItemCard>
-									</div>
-								</section>
-							</template>
-						</div>
+								<template v-for="(items, name) in categories" :key="name">
+									<section class="browse-category" v-if="items.length > 0">
+										<h2 v-if="section == 'By Genre'"
+											@click="manager.open('category', { category: name })" class="a">{{ name }}↗
+										</h2>
+										<h2 v-else>{{ name }}</h2>
+										<div class="items">
+											<ItemCard v-for="item in items" :key="item.id" :item="item"></ItemCard>
+										</div>
+									</section>
+								</template>
+							</div>
+						</template>
 					</template>
 				</template>
+				<div class="search-results" v-else>
+					<h1>Search results</h1>
+					<div class="divider"></div>
+					<p v-if="searchItems.length === 0">No items found that match your query :( (you can request items
+						tho)</p>
+					<div class="items-grid">
+						<ItemCard v-for="item in searchItems" :key="item.id" :item="item" />
+					</div>
+				</div>
 			</div>
 			<div class="flex-center" v-else>
 				<p>Error fetching shop data :(</p>
@@ -92,6 +119,40 @@ const hasItems = computed(() =>
 </template>
 
 <style scoped>
+.search-results {
+	text-align: center;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	gap: 5px;
+
+	.items-grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 5px;
+		width: 100%;
+		align-items: start;
+		justify-content: start;
+	}
+
+	h1 {
+		margin: 0;
+	}
+}
+
+.bar {
+	display: flex;
+	flex-direction: row;
+	width: 100%;
+	justify-content: space-between;
+
+	padding-bottom: 10px;
+	border-bottom: 1px solid var(--color-gray-medium);
+}
+
 .filters {
 	display: flex;
 	justify-content: end;
@@ -152,7 +213,7 @@ const hasItems = computed(() =>
 		overflow-x: auto;
 		padding-bottom: 5px;
 
-		> * {
+		>* {
 			flex-shrink: 0;
 		}
 	}
@@ -166,6 +227,7 @@ const hasItems = computed(() =>
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+	width: 100%;
 }
 
 .content {

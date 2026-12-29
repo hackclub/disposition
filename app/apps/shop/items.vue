@@ -20,7 +20,7 @@ const selectedRegion = ref<string | undefined>(REGIONS.find(r => r.label === sav
 const price = ref<"ascending" | "descending">("ascending");
 
 const props = defineProps<{ instance: WindowInstance }>();
-const { data } = await useFetch<Item[]>(`/api/shop/items`);
+const { data } = await useFetch<Item[]>(`/api/shop/items`, { key: "shop-items" });
 
 const visibleItems = computed(() => {
     const region = selectedRegion.value;
