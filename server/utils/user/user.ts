@@ -29,8 +29,8 @@ export function slugifyUsername(raw?: string | null) {
 export async function generateUsername(raw?: string | null) {
     const base = slugifyUsername(raw);
 
-    // escape wildcards
-    const escaped = base.replace(/[\\%_]/g, "\\$&");
+    // escape wildcards; trim the prefix so 24-char bases still match suffixed candidates (e.g. <22 chars>_2)
+    const escaped = base.slice(0, 18).replace(/[\\%_]/g, "\\$&");
 
     const rows = await db
         .select({ username: users.username })
@@ -40,7 +40,8 @@ export async function generateUsername(raw?: string | null) {
 
     if (!taken.has(base)) return base;
     for (let i = 2; ; i++) {
-        const candidate = `${base}.${i}`;
+        const suffix = `_${i}`;
+        const candidate = `${base.slice(0, 24 - suffix.length)}${suffix}`;
         if (!taken.has(candidate)) return candidate;
     }
 }

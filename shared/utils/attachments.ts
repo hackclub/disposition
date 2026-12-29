@@ -11,7 +11,7 @@ export const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
 const MB = 1024 * 1024;
 
 export function attachmentError(file: File): string | undefined {
-    if (!(file.type in ATTACHMENT_TYPES)) return `${file.name}: only PNG, JPEG, WebP, MP4, WebM and MOV files can be attached`;
+    if (!Object.hasOwn(ATTACHMENT_TYPES, file.type)) return `${file.name}: only PNG, JPEG, WebP, MP4, WebM and MOV files can be attached`;
 
     const max = file.type.startsWith("video/") ? 100 * MB : 16 * MB;
     if (file.size > max) return `${file.name} is bigger than the ${max / MB}MB limit`;

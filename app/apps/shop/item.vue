@@ -9,14 +9,14 @@ const admin = hasPermissions(["items"]);
 const session = await useUserSession();
 const launch = computed(() => pastLaunch());
 
-const balance = ref<number>();
-const user = ref<PrivateUser>();
-if (session.loggedIn.value) {
-    const { data: balanceData } = await useFetch<number>("/api/user/balance", { key: "balance" });
-    const { data: userData } = await useFetch<PrivateUser>("/api/user");
-    balance.value = balanceData.value;
-    user.value = userData.value;
-}
+const { data: balance } = await useFetch<number>("/api/user/balance", {
+    key: "balance",
+    immediate: session.loggedIn.value,
+});
+const { data: user } = await useFetch<PrivateUser>("/api/user", {
+    immediate: session.loggedIn.value,
+});
+
 const { data: item } = await useFetch<ServerItem>(`/api/shop/items/${props.id}`, { key: `item-${props.id}` });
 
 // records are always one per order, the server rejects more
@@ -33,6 +33,7 @@ async function callback(result: boolean) {
     if (!session.loggedIn.value) return; // this would be weird
     if (!result) return;
     if (!address.value) return;
+    if (!balance.value) return;
     const data = new FormData();
     data.append("item", String(props.id));
     data.append("quantity", String(quantity.value));
@@ -53,8 +54,8 @@ async function callback(result: boolean) {
         return;
     }
 
-    await manager.messageBox("Success!", `Order ID ${response.id} placed successfully!`, { info: true });
     await refreshNuxtData(["balance", "notifications", "orders", "admin-shop-orders"]);
+    await manager.messageBox("Success!", `Order ID ${response.id} placed successfully!`, { info: true });
 }
 </script>
 
@@ -124,7 +125,7 @@ async function callback(result: boolean) {
                 </div>
 
                 <div class="vertical order"
-                    v-if="loggedIn && balance && user && launch && (!item.harmonic || session.user.value?.hasHarmonicProject)">
+                    v-if="loggedIn && (balance !== undefined) && user && launch && (!item.harmonic || session.user.value?.hasHarmonicProject)">
                     <h2>Finish your order</h2>
 
                     <b>Shipping address</b>
@@ -177,7 +178,8 @@ async function callback(result: boolean) {
 
 <style scoped>
 .cover-wrap {
-    position: relative; /* anchors the overlay */
+    position: relative;
+    /* anchors the overlay */
     width: 200px;
     aspect-ratio: 1;
 }
@@ -369,23 +371,10 @@ p {
     overflow-y: auto;
 }
 
-@media (max-width: 600px) {
-
-    .horizontal,
-    .horizontal2 {
-        flex-direction: column;
-    }
-
-    .image {
+@media (max-width: 820px), (max-height: 520px) and (pointer: coarse) {
+    .cover-wrap {
         align-self: center;
         width: min(200px, 100%);
-        height: auto;
-        aspect-ratio: 1;
-    }
-
-    .fields,
-    .order {
-        width: 100%;
     }
 }
 </style>

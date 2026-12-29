@@ -21,8 +21,8 @@ export default defineEventHandler(async event => {
         data: z.flattenError(parsed.error),
     })
 
-    // normalize the username the same way it is normalized when generated
-    const rawUsername = parsed.data.username;
+    // normalize the username the same way it is normalized when generated; leave unchanged usernames alone
+    const rawUsername = parsed.data.username === session.user.username ? undefined : parsed.data.username;
     const username = rawUsername === undefined ? undefined : slugifyUsername(rawUsername);
     if (username !== undefined && username !== rawUsername) throw createError({
         statusCode: 400,
@@ -92,8 +92,9 @@ export default defineEventHandler(async event => {
 
     if (existing?.banner) await blob.del(existing.banner).catch(console.error);
 
-    await setUserSession(event, {
-        ...session,
+    const {id: _id, ...sessionData} = session;
+    await replaceUserSession(event, {
+        ...sessionData,
         user: {
             ...session.user,
             username: parsed.data.username ? parsed.data.username : session.user.username,

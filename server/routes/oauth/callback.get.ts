@@ -109,7 +109,7 @@ async function callback(event: H3Event) {
         username = await generateUsername(cachetInfo.displayName);
     }
 
-    await setUserSession(event, {
+    await replaceUserSession(event, {
         user: {
             id: identity.id,
             firstName: identity.first_name,
@@ -149,7 +149,7 @@ async function callback(event: H3Event) {
 
     if (identity.addresses) {
         // peep existing addies and then add the rest
-        Promise.all(identity.addresses.map(async address => {
+        await Promise.all(identity.addresses.map(async address => {
             const [existing] = await db.select().from(addresses).where(eq(addresses.id, address.id));
 
             if (existing) { // people update their addresses too

@@ -15,13 +15,16 @@ const MEDIA_TERMS: Record<string, string[]> = {
     other: ["other"],
 };
 
+// fucking black magic
+// i dont know how it works and you dont need to know either
 function normalize(value: string) {
     return value
         .normalize("NFKD")
-        .replace(/[\u0300-\u036f]/g, "") // Björk -> bjork
+        .replace(/[\u0300-\u036f]/g, "")
+        .normalize("NFC")
         .toLowerCase()
-        .replace(/['’]/g, "")            // don't -> dont
-        .replace(/[^a-z0-9]+/g, " ")     // hip-hop / ac/dc -> hip hop / ac dc
+        .replace(/['’]/g, "")
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
         .trim()
 }
 
@@ -33,9 +36,11 @@ function tokenScore(token: string, text: string, prefixWeight: number, containsW
 }
 
 export function searchShopItems<T extends SearchableItem>(items: T[], rawQuery: string, region?: string): T[] {
-    const tokens = normalize(rawQuery).split(" ").filter(Boolean);
     const inRegion = region ? items.filter(item => item.region?.includes(region)) : items;
-    if (!tokens.length) return inRegion;
+    if (!rawQuery.trim()) return inRegion;
+
+    const tokens = normalize(rawQuery).split(" ").filter(Boolean);
+    if (!tokens.length) return [];
 
     const scored: { item: T; score: number }[] = [];
 

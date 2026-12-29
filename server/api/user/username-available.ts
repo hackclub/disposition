@@ -5,8 +5,10 @@ import { users } from "~~/db/schema";
 export default defineEventHandler(async event => {
     const session = await requireUserSession(event);
     const { username } = await getValidatedQuery(event, z.object({
-        username: z.string().min(1).max(24),
+        username: z.string().min(1).max(32),
     }).parse);
+
+    if (username === session.user.username) return { available: true };
 
     const slug = slugifyUsername(username);
     if (slug !== username) return { available: false, reason: "invalid" };

@@ -79,7 +79,8 @@ const searchItems = computed(() => searchShopItems(allItems.value ?? [], searchB
 				</div>
 
 				<template v-if="searchBar.trim() == ''">
-					<p v-if="!hasItems" class="empty">No shop items found.</p>
+					<p v-if="!hasItems && allItemsStatus === 'pending'">Loading...</p>
+					<p v-else-if="!hasItems" class="empty">No shop items found.</p>
 					<template v-else>
 						<template v-for="(categories, section) in data" :key="section">
 							<div class="browse-section">
