@@ -1,5 +1,13 @@
 import { blob } from 'hub:blob'
 import { createError, eventHandler, getRequestHeader, getRouterParam, setResponseHeader, setResponseHeaders, setResponseStatus } from 'h3'
+import { ATTACHMENT_TYPES } from '~~/shared/utils/attachments'
+
+// only serve non-executable media types inline; anything else (e.g. text/html, image/svg+xml, malformed types) falls back to octet-stream
+const SAFE_CONTENT_TYPES = new Set([
+  ...Object.keys(ATTACHMENT_TYPES),
+  'image/gif',
+  'image/avif',
+])
 
 export default eventHandler(async (event) => {
   const pathname = getRouterParam(event, 'pathname')
@@ -29,13 +37,18 @@ export default eventHandler(async (event) => {
     throw createError({ statusCode: 416, message: 'Range Not Satisfiable' })
   }
 
+  const mime = file.type.split(';')[0]?.trim().toLowerCase() ?? ''
+  const contentType = SAFE_CONTENT_TYPES.has(mime) ? mime : 'application/octet-stream'
+
   // every upload gets a random suffix, so a path never points at different bytes: browsers can keep it forever
   // and stop asking. only set on success, so an error is never cached
   setResponseHeaders(event, {
     'Cache-Control': 'public, max-age=31536000, immutable',
     // video players fetch in byte ranges to seek, and Safari won't play a video at all without them
     'Accept-Ranges': 'bytes',
-    'Content-Type': file.type || 'application/octet-stream',
+    'Content-Type': contentType,
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
   })
 
   if (!bytes) {

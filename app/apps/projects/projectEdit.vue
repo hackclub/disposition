@@ -8,7 +8,6 @@ import projectImage from '~/assets/misc/project.jpg'
 const props = defineProps<{ instance: WindowInstance, id: number }>()
 const manager = useWindowManager()
 
-const IMAGE_TYPES = 'image/png,image/jpeg,image/webp' // what the server accepts
 const MIN_ICON_SIZE = 100
 
 const { data: project } = await useFetch<ServerProject>(`/api/projects/${props.id}`, { key: `project-${props.id}` })
@@ -85,6 +84,8 @@ async function pick(e: Event, kind: 'icon' | 'banner') {
     const file = input.files?.[0]
     input.value = '' // so picking the same file again still fires change
     if (!file) return
+    const error = imageError(file)
+    if (error) return void manager.messageBox('Error!', error, { error: true })
 
     if (kind === 'icon') {
         const { width, height } = await readSize(file).catch(() => ({ width: 0, height: 0 }))
@@ -209,7 +210,7 @@ async function save() {
             <div class="header-bg">
                 <img :src="bannerSrc" alt="">
 
-                <input ref="bannerInput" type="file" :accept="IMAGE_TYPES" hidden @change="pick($event, 'banner')">
+                <input ref="bannerInput" type="file" :accept="IMAGE_ACCEPT" hidden @change="pick($event, 'banner')">
                 <div class="banner-actions">
                     <button type="button" @click="bannerInput?.click()">Change banner</button>
                     <button v-if="hasBanner" type="button" @click="clearImage('banner')">Remove</button>
@@ -236,7 +237,7 @@ async function save() {
                     <div v-else class="preview large"></div>
 
                     <div class="image-actions">
-                        <input ref="iconInput" type="file" :accept="IMAGE_TYPES" hidden @change="pick($event, 'icon')">
+                        <input ref="iconInput" type="file" :accept="IMAGE_ACCEPT" hidden @change="pick($event, 'icon')">
                         <button type="button" class="change-btn" @click="iconInput?.click()">Change image</button>
                         <button v-if="hasIcon" type="button" class="change-btn" @click="clearImage('icon')">Delete image</button>
                         <span class="hint">Image must be minimum {{ MIN_ICON_SIZE }} x {{ MIN_ICON_SIZE }}</span>

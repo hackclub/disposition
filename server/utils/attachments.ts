@@ -1,28 +1,9 @@
 import { parse } from "node:path";
-
-// what devlog and ship attachments may be: MIME type -> the extension the file is stored under
-const ATTACHMENT_TYPES: Record<string, string> = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/webp": "webp",
-    "video/mp4": "mp4",
-    "video/webm": "webm",
-    "video/quicktime": "mov",
-};
-
-const MB = 1024 * 1024;
+import { ATTACHMENT_TYPES, attachmentError } from "~~/shared/utils/attachments";
 
 export function validateAttachment(file: File) {
-    if (!(file.type in ATTACHMENT_TYPES)) throw createError({
-        statusCode: 400,
-        message: `${file.name}: only PNG, JPEG, WebP, MP4, WebM and MOV files can be attached`
-    });
-
-    const max = file.type.startsWith("video/") ? 100 * MB : 16 * MB;
-    if (file.size > max) throw createError({
-        statusCode: 400,
-        message: `${file.name} is bigger than the ${max / MB}MB limit`
-    });
+    const error = attachmentError(file);
+    if (error) throw createError({ statusCode: 400, message: error });
 }
 
 // uploads devlog/ship attachments, all or nothing: if one fails, the ones that made it are deleted again

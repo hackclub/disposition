@@ -1,4 +1,5 @@
 import { pgTable, numeric, integer, varchar, text, boolean, jsonb, timestamp, index, unique, primaryKey, pgEnum, foreignKey, type AnyPgColumn } from "drizzle-orm/pg-core"
+import { ITEM_MEDIA, ITEM_REGIONS } from "../shared/utils/shop"
 
 export const verificationStatus = pgEnum("verification_status", [
 	"needs_submission",
@@ -266,12 +267,7 @@ export const notifications = pgTable("notifications", {
 //															   //
 /////////////////////////////////////////////////////////////////
 
-export const shopItemMedia = pgEnum("shop_item_media", [
-	"vinyl",
-	"cassette",
-	"cd",
-	"other"
-])
+export const shopItemMedia = pgEnum("shop_item_media", ITEM_MEDIA)
 
 export const shopOrderStatus = pgEnum("shop_order_status", [
 	"idle",
@@ -289,18 +285,23 @@ export const shopRequestStatus = pgEnum("shop_request_status", [
 
 export const shopItems = pgTable("shop_items", {
 	id: integer().primaryKey().generatedByDefaultAsIdentity(),
+
 	album: varchar({ length: 255 }).notNull(),
 	artist: varchar({ length: 255 }),
 	genre: varchar({ length: 255 }),
 	image: text().notNull(),
 	description: text().notNull(),
 	media: shopItemMedia().notNull(),
+
 	maxQuantity: integer("max_quantity").default(1).notNull(),
+	region: varchar({ length: 2 }).array().notNull().default([...ITEM_REGIONS]), // all regions by default
 	urls: text().array().notNull(),
-	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	price: integer().notNull(),
+
+	added: timestamp({ withTimezone: true, mode: 'date' }).defaultNow().notNull(),
 	staffPickAt: timestamp("staff_pick_at", { withTimezone: true, mode: 'date' }),
-	region: varchar({ length: 2 }).array().notNull().default(["na", "sa", "eu", "af", "as", "oc"]), // all regions by default
+
+	harmonic: boolean().notNull().default(false),
 });
 
 export const shopOrders = pgTable("shop_orders", {

@@ -1,0 +1,1 @@
+ALTER TABLE "shop_items" ADD COLUMN "harmonic" boolean DEFAULT false NOT NULL;

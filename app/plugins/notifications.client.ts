@@ -1,4 +1,4 @@
-import type { Notification } from "~/types/notification";
+import type { Notification } from "~~/shared/types/notification";
 
 export default defineNuxtPlugin(async () => {
     const session = await useUserSession();
@@ -11,11 +11,12 @@ export default defineNuxtPlugin(async () => {
         immediate: session.loggedIn.value,
     });
 
-    const seen = new Set<string | number>();
+    const seen = new Set<string>();
+    const seenKey = (n: Notification) => `${n.type}-${n.serverId}`;
     const addNew = (list?: Notification[] | null) => {
         list?.forEach((n) => {
-            if (seen.has(n.serverId)) return;
-            seen.add(n.serverId);
+            if (seen.has(seenKey(n))) return;
+            seen.add(seenKey(n));
             add(n);
         });
     };
@@ -26,7 +27,10 @@ export default defineNuxtPlugin(async () => {
 
     // every time the data is refreshed
     watch(announcements, addNew);
-    watch(notifications, addNew);
+    watch(notifications, (list) => {
+        if (list?.some(n => !seen.has(seenKey(n)))) session.fetch();
+        addNew(list);
+    });
 
     // refresh announcements every 5 minutes (client only)
     if (import.meta.client) {

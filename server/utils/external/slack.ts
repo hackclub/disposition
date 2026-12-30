@@ -1,7 +1,7 @@
 import { App } from "@slack/bolt";
 import type { webApi } from "@slack/bolt";
 import type { KnownBlock } from "@slack/types";
-import type { Notification } from "~~/server/utils/notification";
+import type { Notification } from "~~/shared/types/notification";
 
 const dispoChannel = "C0C2W0U4EQ6";
 const invitesPerCall = 100;
@@ -89,6 +89,7 @@ type ShopItem = {
     region?: string[];
     description?: string;
     urls?: string[];
+    harmonic?: boolean;
 };
 
 const shopFields = { album: "Album", artist: "Artist", genre: "Genre", price: "Price", maxQuantity: "Max quantity", media: "Format", region: "Regions" } as const;
@@ -98,6 +99,7 @@ function shopChanges(before: ShopItem, after: ShopItem) {
     const changes = (Object.keys(shopFields) as (keyof typeof shopFields)[])
         .filter(key => shown(before[key]) !== shown(after[key]))
         .map(key => `${shopFields[key]}: ${shown(before[key])} → ${shown(after[key])}`);
+    if (Boolean(before.harmonic) !== Boolean(after.harmonic)) changes.push(`Harmonic: ${before.harmonic ? "yes" : "no"} → ${after.harmonic ? "yes" : "no"}`);
     if (shown(before.description) !== shown(after.description)) changes.push("Description edited");
     if (shown(before.urls) !== shown(after.urls)) changes.push("Links edited");
     if (before.image !== after.image) changes.push("New cover");
@@ -113,8 +115,13 @@ export async function sendShopUpdate(action: "added" | "updated" | "deleted", it
 
     const heading = { added: "New in the shop", updated: "Updated in the shop", deleted: "Removed from the shop" }[action];
     const name = item.artist ? `${item.album} by ${item.artist}` : item.album;
-    const text = changes.length ? `${heading}: ${name} (${changes.join(", ")})` : `${heading}: ${name}, ${item.price}`;
-    const details = changes.length ? changes.map(change => `• ${change}`).join("\n") : `Price: ${item.price}`;
+    const harmonic = action === "added" && item.harmonic;
+    const text = changes.length
+        ? `${heading}: ${name} (${changes.join(", ")})`
+        : `${heading}: ${name}, ${item.price}${harmonic ? " (harmonic)" : ""}`;
+    const details = changes.length
+        ? changes.map(change => `• ${change}`).join("\n")
+        : `Price: ${item.price}${harmonic ? "\nHarmonic item" : ""}`;
     const image = action !== "deleted" && { type: "image" as const, image_url: `${config.public.baseUrl}/images/${item.image}`, alt_text: name };
 
     await slackBot.client.chat.postMessage({

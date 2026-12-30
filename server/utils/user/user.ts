@@ -29,8 +29,8 @@ export function slugifyUsername(raw?: string | null) {
 export async function generateUsername(raw?: string | null) {
     const base = slugifyUsername(raw);
 
-    // escape wildcards
-    const escaped = base.replace(/[\\%_]/g, "\\$&");
+    // escape wildcards; trim the prefix so 24-char bases still match suffixed candidates (e.g. <22 chars>_2)
+    const escaped = base.slice(0, 18).replace(/[\\%_]/g, "\\$&");
 
     const rows = await db
         .select({ username: users.username })
@@ -40,20 +40,16 @@ export async function generateUsername(raw?: string | null) {
 
     if (!taken.has(base)) return base;
     for (let i = 2; ; i++) {
-        const candidate = `${base}.${i}`;
+        const suffix = `_${i}`;
+        const candidate = `${base.slice(0, 24 - suffix.length)}${suffix}`;
         if (!taken.has(candidate)) return candidate;
     }
 }
 
-export const UserPostBody = z.object({
-    // empty for now
-})
-
 export const UserPatchBody = z.object({
     username: z.string().optional(),
     bio: z.string().optional(),
-    // a date marks onboarding as done, null ("" over form data) resets it so onboarding runs again
+    // u can reset onboarding by passing null
     onboardedAt: z.union([z.literal("").transform(() => null), z.coerce.date()]).nullable().optional(),
-    // a File replaces the banner, an empty string clears it (back to the default one)
     banner: z.union([z.instanceof(File), z.literal("")]).optional(),
 })

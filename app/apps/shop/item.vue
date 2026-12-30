@@ -9,14 +9,14 @@ const admin = hasPermissions(["items"]);
 const session = await useUserSession();
 const launch = computed(() => pastLaunch());
 
-const balance = ref<number>();
-const user = ref<PrivateUser>();
-if (session.loggedIn.value) {
-    const { data: balanceData } = await useFetch<number>("/api/user/balance", { key: "balance" });
-    const { data: userData } = await useFetch<PrivateUser>("/api/user");
-    balance.value = balanceData.value;
-    user.value = userData.value;
-}
+const { data: balance } = await useFetch<number>("/api/user/balance", {
+    key: "balance",
+    immediate: session.loggedIn.value,
+});
+const { data: user } = await useFetch<PrivateUser>("/api/user", {
+    immediate: session.loggedIn.value,
+});
+
 const { data: item } = await useFetch<ServerItem>(`/api/shop/items/${props.id}`, { key: `item-${props.id}` });
 
 // records are always one per order, the server rejects more
@@ -33,6 +33,7 @@ async function callback(result: boolean) {
     if (!session.loggedIn.value) return; // this would be weird
     if (!result) return;
     if (!address.value) return;
+    if (!balance.value) return;
     const data = new FormData();
     data.append("item", String(props.id));
     data.append("quantity", String(quantity.value));
@@ -53,8 +54,8 @@ async function callback(result: boolean) {
         return;
     }
 
-    await manager.messageBox("Success!", `Order ID ${response.id} placed successfully!`, { info: true });
     await refreshNuxtData(["balance", "notifications", "orders", "admin-shop-orders"]);
+    await manager.messageBox("Success!", `Order ID ${response.id} placed successfully!`, { info: true });
 }
 </script>
 
@@ -63,7 +64,9 @@ async function callback(result: boolean) {
         <div class="content" v-if="item && (user || !loggedIn)">
             <div class="horizontal">
                 <div class="vertical">
-                    <img class="image" :src="`/images/${item.image}`" alt="Item image" />
+                    <div :class="{ 'cover-wrap': true, harmonic: item.harmonic }">
+                        <img class="image" :src="`/images/${item.image}`" alt="Item image" />
+                    </div>
                 </div>
                 <div class="vertical fields">
                     <p class="price">
@@ -92,13 +95,18 @@ async function callback(result: boolean) {
                         <p v-if="item.staffPickAt">Staff pick</p>
                         <p v-for="tag in item.tags">{{ tag }}</p>
                     </div>
+
+                    <p class="footer" v-if="item.harmonic">This is a harmonic item! This means only people with a
+                        harmonic project can buy it.</p>
                 </div>
             </div>
 
             <div class="horizontal2">
                 <div class="vertical">
                     <h2 v-if="item.media == 'other'">{{ item.album }}</h2>
-                    <h2 v-else>{{ item.album }} - <a @click="manager.open('artist', { artist: item.artist })">{{ item.artist }}</a> ({{ item.media }})</h2>
+                    <h2 v-else>{{ item.album }} - <a
+                            @click="manager.open('artist', { artist: item.artist })">{{ item.artist }}</a>
+                        ({{ item.media }})</h2>
 
                     <p>{{ item.description }}</p>
 
@@ -116,7 +124,8 @@ async function callback(result: boolean) {
                     </div> -->
                 </div>
 
-                <div class="vertical order" v-if="loggedIn && balance && user && launch">
+                <div class="vertical order"
+                    v-if="loggedIn && (balance !== undefined) && user && launch && (!item.harmonic || session.user.value?.hasHarmonicProject)">
                     <h2>Finish your order</h2>
 
                     <b>Shipping address</b>
@@ -168,6 +177,49 @@ async function callback(result: boolean) {
 </template>
 
 <style scoped>
+.cover-wrap {
+    position: relative;
+    /* anchors the overlay */
+    width: 200px;
+    aspect-ratio: 1;
+}
+
+.image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    padding: 3px;
+    border: 2px solid var(--color-border-light);
+    background-color: var(--color-panel-bg);
+    box-sizing: border-box;
+}
+
+.harmonic {
+    position: relative;
+    isolation: isolate;
+}
+
+.harmonic::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    background-image: url("~/assets/misc/holographic.png");
+    background-size: cover;
+    background-position: center;
+
+    mix-blend-mode: overlay;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.footer {
+    color: var(--color-gray-800);
+    font-size: 12px;
+}
+
 .order {
     justify-content: flex-start;
     min-width: 280px;
@@ -276,16 +328,6 @@ p {
     gap: 3px;
 }
 
-.image {
-    width: 200px;
-    height: 200px;
-    object-fit: cover;
-    padding: 3px;
-    border: 2px solid var(--color-border-light);
-    background-color: var(--color-panel-bg);
-    box-sizing: border-box;
-}
-
 .fields {
     flex: 1;
     min-width: 0;
@@ -329,23 +371,10 @@ p {
     overflow-y: auto;
 }
 
-@media (max-width: 600px) {
-
-    .horizontal,
-    .horizontal2 {
-        flex-direction: column;
-    }
-
-    .image {
+@media (max-width: 820px), (max-height: 520px) and (pointer: coarse) {
+    .cover-wrap {
         align-self: center;
         width: min(200px, 100%);
-        height: auto;
-        aspect-ratio: 1;
-    }
-
-    .fields,
-    .order {
-        width: 100%;
     }
 }
 </style>

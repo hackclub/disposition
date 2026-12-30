@@ -11,7 +11,7 @@ const { defineField, errors, handleSubmit, setFieldValue, isSubmitting } = useFo
     validationSchema: toTypedSchema(z.object({
         artist: z.string().nullish().optional(),
         album: z.string().trim().min(1, "Album is required"),
-        media: z.enum(["cd", "vinyl", "cassette", "other"]),
+        media: z.enum(ITEM_MEDIA),
         message: z.string().optional(),
     })),
     initialValues: {

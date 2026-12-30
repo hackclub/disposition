@@ -1,4 +1,5 @@
-import type { NotificationInstance, Notification } from "~/types/notification";
+import type { Notification } from "~~/shared/types/notification";
+import type { NotificationInstance } from "~/types/notification";
 
 export const useNotificationManager = () => {
     const notifications = useState<NotificationInstance[]>("wm-notifications", () => []);

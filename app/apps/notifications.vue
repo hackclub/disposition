@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Notification } from '~/types/notification'
+import type { Notification } from '~~/shared/types/notification'
 import type { WindowInstance } from '~/types/window';
 import NotificationCard from '~/components/cards/notification.vue';
 

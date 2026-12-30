@@ -21,8 +21,9 @@ export default defineEventHandler(async event => {
         data: z.flattenError(parsed.error),
     })
 
-    // normalize the username the same way it is normalized when generated
-    const rawUsername = parsed.data.username;
+    // normalize the username the same way it is normalized when generated; leave unchanged usernames alone
+    const [existing] = await db.select({ username: users.username, banner: users.banner }).from(users).where(eq(users.hcaId, session.user.id));
+    const rawUsername = parsed.data.username === existing?.username ? undefined : parsed.data.username;
     const username = rawUsername === undefined ? undefined : slugifyUsername(rawUsername);
     if (username !== undefined && username !== rawUsername) throw createError({
         statusCode: 400,
@@ -55,11 +56,6 @@ export default defineEventHandler(async event => {
         });
     }
 
-    // remember the old banner so its blob can be deleted once it's been replaced or cleared
-    const [existing] = (uploaded || clearBanner)
-        ? await db.select({ banner: users.banner }).from(users).where(eq(users.hcaId, session.user.id))
-        : [];
-
     let result;
     try {
         [result] = await db.update(users)
@@ -90,10 +86,11 @@ export default defineEventHandler(async event => {
         message: "Error updating database user"
     })
 
-    if (existing?.banner) await blob.del(existing.banner).catch(console.error);
+    if ((uploaded || clearBanner) && existing?.banner) await blob.del(existing.banner).catch(console.error);
 
-    await setUserSession(event, {
-        ...session,
+    const {id: _id, ...sessionData} = session;
+    await replaceUserSession(event, {
+        ...sessionData,
         user: {
             ...session.user,
             username: parsed.data.username ? parsed.data.username : session.user.username,

@@ -22,7 +22,7 @@ function onChange() {
 
 <template>
     <div class="attachment-picker" :style="{ '--tile': `${tileSize}px` }">
-        <input ref="input" type="file" :accept="ATTACHMENT_ACCEPT" multiple hidden @change="onChange">
+        <input ref="input" type="file" :accept="Object.keys(ATTACHMENT_TYPES).join()" multiple hidden @change="onChange">
 
         <div v-for="(a, i) in attachments" :key="a.url" class="tile" :title="a.file.name">
             <video v-if="a.video" :src="a.url" muted preload="metadata"></video>

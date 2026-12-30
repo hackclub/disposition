@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Notification, NotificationInstance } from '~/types/notification';
+import type { Notification } from '~~/shared/types/notification';
+import type { NotificationInstance } from '~/types/notification';
 import { Markdown } from '~/utils';
 import { limitMarkdown } from '~/utils/index';
 

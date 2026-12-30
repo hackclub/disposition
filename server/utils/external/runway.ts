@@ -1,9 +1,11 @@
 import { and, asc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { balanceEvents, projects, ships, shopItems, shopOrders, users } from "~~/db/schema";
 import { db } from "~~/server/utils/db";
+import { COINS_PER_USD } from "~~/shared/utils/currency";
+
 const config = useRuntimeConfig();
 
-const coinValue = 0.2;
+const coinValue = 1 / COINS_PER_USD;
 const slackIdPattern = /^[UW][A-Z0-9]{6,20}$/;
 const payoutDescriptions = [
     /^\(automated\) payout (?:undone |adjusted )?for ship #(\d+)$/,

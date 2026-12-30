@@ -2,10 +2,10 @@ import { sql, lte, isNotNull, desc, gte, eq, count, notInArray, SQL, inArray, ne
 import type { AnyColumn } from "drizzle-orm";
 import { shopItems, shopOrders } from "~~/db/schema";
 import { db } from "~~/server/utils/db";
+import { ITEM_REGIONS } from "~~/shared/utils/shop";
 
 const SHELF_SIZE = 15;
 const GENRE_SHELVES = 8;
-const REGION_CODES = ["na", "sa", "eu", "af", "as", "oc"];
 
 function latestPer(partitionBy: AnyColumn, filter?: SQL) {
     const ranked = db.select({
@@ -72,8 +72,9 @@ export default defineEventHandler(async (event) => {
     */
 
     // the client sends the region it wants to browse, defaulting to the one picked in onboarding
-    const region = getQuery(event).region;
-    const regionFilter = typeof region === "string" && REGION_CODES.includes(region)
+    const { region: requested } = getQuery(event);
+    const region = ITEM_REGIONS.find(code => code === requested);
+    const regionFilter = region
         ? arrayContains(shopItems.region, [region])
         : undefined;
 

@@ -1,4 +1,5 @@
-import { AnnouncementPostBody, type Notification } from "~~/server/utils/notification";
+import { AnnouncementPostBody } from "~~/server/utils/notification";
+import type { Notification } from "~~/shared/types/notification";
 import { sendSlackNotification } from "~~/server/utils/external/slack";
 import * as z from "zod";
 import { eq } from "drizzle-orm";

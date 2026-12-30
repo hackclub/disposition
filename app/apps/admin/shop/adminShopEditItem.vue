@@ -17,13 +17,14 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         artist: z.string().trim().optional().nullish(),
         album: z.string().trim().min(1, "Album is required").optional(),
         genre: z.string().trim().optional().nullish(),
-        media: z.enum(["cd", "vinyl", "cassette", "other"]).optional(),
+        media: z.enum(ITEM_MEDIA).optional(),
         price: z.number({ error: "Price is required" }).min(1, "Price must be at least 1").optional(),
         maxQuantity: z.number({ error: "Max quantity is required" }).int().min(1, "Max quantity must be at least 1").optional(),
         description: z.string().optional(),
         staffPick: z.boolean().optional(),
         region: z.array(z.string()).min(1, "Pick at least one region").optional(),
         urls: z.array(z.url({ error: "Invalid URL" }).or(z.literal(""))).optional(),
+        harmonic: z.boolean().optional(),
     })),
     initialValues: {
         image: undefined,
@@ -37,6 +38,7 @@ const { defineField, errors, handleSubmit, setFieldValue, values, isSubmitting }
         staffPick: item.value?.staffPickAt ? true : false,
         urls: item.value?.urls?.length ? item.value.urls : [""],
         region: item.value?.region,
+        harmonic: item.value?.harmonic
     },
 });
 
@@ -50,6 +52,7 @@ const [description] = defineField("description");
 const [staffPick] = defineField("staffPick");
 const [region] = defineField("region");
 const [urls] = defineField("urls");
+const [harmonic] = defineField("harmonic");
 
 const hasChanges = computed(() => {
     const current = item.value;
@@ -70,6 +73,7 @@ const hasChanges = computed(() => {
         description.value !== current.description ||
         staffPick.value !== (current.staffPickAt != null) ||
         [...region.value ?? []].sort().join() !== [...current.region].sort().join() ||
+        harmonic.value !== (current.harmonic) ||
         JSON.stringify(cleaned) !== JSON.stringify(original)
     );
 });
@@ -111,6 +115,7 @@ const onSubmit = handleSubmit(async (values) => {
     if (values.description !== undefined && values.description !== current.description) body.append("description", values.description);
     if (values.staffPick !== undefined && values.staffPick !== (current.staffPickAt != null)) body.append("staffPick", String(values.staffPick));
     if (values.region && [...values.region].sort().join() !== [...current.region].sort().join()) body.append("region", values.region.join(","));
+    if (values.harmonic !== undefined && values.harmonic !== current.harmonic) body.append("harmonic", String(values.harmonic))
 
     if (values.urls) {
         const cleaned = values.urls.map(u => u.trim()).filter(Boolean);
@@ -119,7 +124,7 @@ const onSubmit = handleSubmit(async (values) => {
     }
     try {
         const response = await $fetch(`/api/shop/items/${props.id}`, { method: "PATCH", body });
-        await refreshNuxtData(["admin-shop-items", `admin-shop-item-${props.id}`, "shop-shelves", `item-${props.id}`]);
+        await refreshNuxtData(["admin-shop-items", `admin-shop-item-${props.id}`, "shop-shelves", "shop-items", `item-${props.id}`]);
         manager.messageBox("Success!", `Item id ${response.id} edited successfully!`, { info: true });
         manager.close(props.instance.id);
     } catch (e: any) {
@@ -189,21 +194,30 @@ const onSubmit = handleSubmit(async (values) => {
                 ]" placeholder="No regions" />
                 <span class="error" v-if="errors.region">{{ errors.region }}</span>
 
-                <label class="checkbox">
-                    <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />
-                    Staff pick
-                </label>
+                <div class="horizontal">
+                    <label class="checkbox">
+                        <input type="checkbox" id="staffPick" name="staffPick" v-model="staffPick" />
+                        Staff pick
+                    </label>
+
+                    <label class="checkbox">
+                        <input type="checkbox" id="harmonic" name="harmonic" v-model="harmonic" />
+                        Harmonic
+                    </label>
+                </div>
             </div>
         </div>
         <div class="vertical">
             <label for="description">Description</label>
-            <textarea id="description" class="description" v-model="description" placeholder="Description" maxlength="2048"></textarea>
+            <textarea id="description" class="description" v-model="description" placeholder="Description"
+                maxlength="2048"></textarea>
 
             <label>URLs</label>
             <template v-for="(_, i) in urls" :key="i">
                 <div class="horizontal url-row">
                     <input v-model="urls![i]" type="text" inputmode="url" placeholder="https://..." />
-                    <button type="button" v-if="i === urls!.length - 1" @click="addUrl" title="Add another URL">+</button>
+                    <button type="button" v-if="i === urls!.length - 1" @click="addUrl"
+                        title="Add another URL">+</button>
                     <button type="button" v-else @click="removeUrl(i)" title="Remove this URL">-</button>
                 </div>
                 <span class="error" v-if="errors[`urls[${i}]`]">{{ errors[`urls[${i}]`] }}</span>
@@ -214,7 +228,8 @@ const onSubmit = handleSubmit(async (values) => {
         <div class="submit-bar">
             <span class="hint" v-if="!canSubmit">Artist and genre are required</span>
             <span class="hint" v-else-if="!hasChanges">Nothing changed yet</span>
-            <button type="submit" :disabled="isSubmitting || !hasChanges || !canSubmit">{{ isSubmitting ? "Saving..." : "Save" }}</button>
+            <button type="submit"
+                :disabled="isSubmitting || !hasChanges || !canSubmit">{{ isSubmitting ? "Saving..." : "Save" }}</button>
         </div>
     </form>
     <div v-else style="text-align: center;">
