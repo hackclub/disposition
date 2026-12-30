@@ -58,6 +58,9 @@ const visibleItems = computed(() => {
             <ItemCard v-for="item in visibleItems" :key="item.id" :item="item" />
         </div>
     </div>
+    <div class="content" v-else>
+        <p>Error fetching shop data :(</p>
+    </div>
 </template>
 
 <style scoped>

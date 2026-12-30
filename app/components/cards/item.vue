@@ -11,7 +11,7 @@ const locked = computed(() => !session.user.value?.hasHarmonicProject && props.i
 <template>
     <div :class="{ item: true, locked: locked, harmonic: props.item.harmonic }"
         @click="manager.open('item', { id: item.id })" :key="item.id">
-        <img class="cover" :src="`/images/${item.image}`" :alt="`${item.artist} - ${item.album}`" />
+        <img class="cover" loading="lazy" :src="`/images/${item.image}`" :alt="`${item.artist} - ${item.album}`" />
         <p class="album" v-if="item.media == 'other'">{{ item.album }}</p>
         <p class="album" v-else>{{ item.album }} ({{ item.media }})</p>
         <p class="artist" v-if="item.media != 'other'" @click.stop="manager.open('artist', { artist: item.artist })">

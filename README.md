@@ -19,6 +19,7 @@ bun i
 ```bash
 bun drizzle-kit migrate
 ```
+if you set up your database with ``drizzle-kit push`` before, ``migrate`` will fail because the tables already exist. keep using ``bun drizzle-kit push`` for that database, or start over with an empty one
 4. start dev server
 ```bash
 bun dev

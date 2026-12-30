@@ -5,7 +5,7 @@ import { like } from "drizzle-orm";
 import { db } from "~~/server/utils/db";
 
 function getPrivateUserColumns() {
-    const { system, hackatimeToken, ...privateUserColumns } = getTableColumns(users);
+    const { system, hackatimeToken, permissions, ...privateUserColumns } = getTableColumns(users);
     return privateUserColumns
 }
 

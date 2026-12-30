@@ -4,7 +4,7 @@ import { users } from "~~/db/schema";
 export default defineNitroPlugin(() => {
     sessionHooks.hook("fetch", async (session, event) => {
         if (!session.user) return;
-        const [result] = await db.select(privateUserColumns).from(users).where(eq(users.hcaId, session.user.id));
+        const [result] = await db.select({ ...privateUserColumns, permissions: users.permissions }).from(users).where(eq(users.hcaId, session.user.id));
         if (!result) {
             await clearUserSession(event);
             throw createError({ statusCode: 401, message: "Invalid session! Please log in again." });

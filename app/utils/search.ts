@@ -30,8 +30,10 @@ function normalize(value: string) {
 
 function tokenScore(token: string, text: string, prefixWeight: number, containsWeight: number) {
     if (!text) return 0;
-    if (text.split(" ").some(word => word.startsWith(token))) return prefixWeight;
+    const words = text.split(" ");
+    if (words.some(word => word.startsWith(token))) return prefixWeight;
     if (text.includes(token)) return containsWeight;
+    if (words.some((_, i) => words.slice(i, i + token.length).join("").startsWith(token))) return containsWeight;
     return 0;
 }
 
