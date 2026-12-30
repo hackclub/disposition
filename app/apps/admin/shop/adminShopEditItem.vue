@@ -124,7 +124,7 @@ const onSubmit = handleSubmit(async (values) => {
     }
     try {
         const response = await $fetch(`/api/shop/items/${props.id}`, { method: "PATCH", body });
-        await refreshNuxtData(["admin-shop-items", `admin-shop-item-${props.id}`, "shop-shelves", `item-${props.id}`]);
+        await refreshNuxtData(["admin-shop-items", `admin-shop-item-${props.id}`, "shop-shelves", "shop-items", `item-${props.id}`]);
         manager.messageBox("Success!", `Item id ${response.id} edited successfully!`, { info: true });
         manager.close(props.instance.id);
     } catch (e: any) {

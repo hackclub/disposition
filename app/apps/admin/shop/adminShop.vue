@@ -59,7 +59,7 @@ function deleteItem(id: number) {
     manager.dialogBox("Delete item?", `Do you want to delete item ${id}? This cannot be undone.`, async (result: boolean) => {
         if(!result) return;
         await $fetch(`/api/shop/items/${id}`, { method: "DELETE" });
-        await refreshNuxtData(["admin-shop-items", "shop-shelves", `item-${id}`]);
+        await refreshNuxtData(["admin-shop-items", "shop-shelves", "shop-items", `item-${id}`]);
         await manager.messageBox("Item deleted successfully!", `Item ${id} deleted successfully!`, { info: true })
     }, { question: true });
 }

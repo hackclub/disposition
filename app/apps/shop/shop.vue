@@ -36,7 +36,7 @@ const hasItems = computed(() =>
 );
 
 watch(searchBar, (value) => {
-	if (value.trim() && allItemsStatus.value === "idle") loadAllItems();
+	if (value.trim() && ["idle", "error"].includes(allItemsStatus.value)) loadAllItems();
 });
 
 const searchItems = computed(() => searchShopItems(allItems.value ?? [], searchBar.value, selectedRegion.value));
@@ -79,8 +79,7 @@ const searchItems = computed(() => searchShopItems(allItems.value ?? [], searchB
 				</div>
 
 				<template v-if="searchBar.trim() == ''">
-					<p v-if="!hasItems && allItemsStatus === 'pending'">Loading...</p>
-					<p v-else-if="!hasItems" class="empty">No shop items found.</p>
+					<p v-if="!hasItems" class="empty">No shop items found.</p>
 					<template v-else>
 						<template v-for="(categories, section) in data" :key="section">
 							<div class="browse-section">
@@ -105,7 +104,9 @@ const searchItems = computed(() => searchShopItems(allItems.value ?? [], searchB
 				<div class="search-results" v-else>
 					<h1>Search results</h1>
 					<div class="divider"></div>
-					<p v-if="searchItems.length === 0">No items found that match your query :( (you can request items
+					<p v-if="allItemsStatus === 'error'">Error fetching shop data :(</p>
+					<p v-else-if="!allItems">Loading...</p>
+					<p v-else-if="searchItems.length === 0">No items found that match your query :( (you can request items
 						tho)</p>
 					<div class="items-grid">
 						<ItemCard v-for="item in searchItems" :key="item.id" :item="item" />

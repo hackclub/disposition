@@ -8,7 +8,8 @@ export default defineEventHandler(async event => {
         username: z.string().min(1).max(32),
     }).parse);
 
-    if (username === session.user.username) return { available: true };
+    const [current] = await db.select({ username: users.username }).from(users).where(eq(users.hcaId, session.user.id));
+    if (username === current?.username) return { available: true };
 
     const slug = slugifyUsername(username);
     if (slug !== username) return { available: false, reason: "invalid" };

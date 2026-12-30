@@ -51,5 +51,5 @@ export async function sendNotification(notification: typeof notifications.$infer
             username: "", // nothing, for now. slack doesn't really need the username xd
         },
         read: result.read
-    });
+    }).catch(err => console.error("[notifications] failed to send slack dm:", err));
 }

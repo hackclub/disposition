@@ -94,7 +94,7 @@ const onSubmit = handleSubmit(async (values) => {
 
     try {
         const response = await $fetch("/api/shop/items", { method: "POST", body });
-        await refreshNuxtData(["admin-shop-items", "shop-shelves"]);
+        await refreshNuxtData(["admin-shop-items", "shop-shelves", "shop-items"]);
         emit("uploaded", response.id);
         // embedded in a request window, which shows its own dialog
         if (props.prefill) return;
